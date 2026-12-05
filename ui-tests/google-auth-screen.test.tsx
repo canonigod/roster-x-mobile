@@ -1,0 +1,40 @@
+import React from "react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-native";
+import { AuthScreen } from "../src/screens/AuthScreen";
+import { signInWithGoogle } from "../src/lib/googleSignIn";
+import { supabase } from "../src/lib/supabase";
+jest.mock("../src/lib/auth", () => ({ useAuth: () => ({ error: "" }) }));
+jest.mock("../src/lib/googleSignIn", () => ({ signInWithGoogle: jest.fn() }));
+jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { signInWithPassword: jest.fn() } } }));
+test("Google is available for sign in and registration, but not password recovery", async () => {
+  await render(<AuthScreen />);
+  expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Create an account" }));
+  expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Back to sign in" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Forgot your password?" }));
+  expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull();
+});
+test("pending Google login disables email and repeated provider submissions; cancellation is quiet", async () => {
+  let finish!: (value: boolean) => void;
+  (signInWithGoogle as jest.Mock).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  await render(<AuthScreen />);
+  await fireEvent.changeText(screen.getByLabelText("Email address"), "alex@example.test");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "password");
+  const google = screen.getByRole("button", { name: "Continue with Google" });
+  await fireEvent.press(google);
+  await fireEvent.press(google);
+  expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+  expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
+  expect(google).toBeDisabled();
+  await act(async () => { finish(false); });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("button", { name: "Continue with Google" })).not.toBeDisabled();
+});
+test("provider errors are readable and leave Google available for retry", async () => {
+  (signInWithGoogle as jest.Mock).mockRejectedValueOnce(new Error("Google provider is disabled"));
+  await render(<AuthScreen />);
+  await fireEvent.press(screen.getByRole("button", { name: "Continue with Google" }));
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Google provider is disabled"));
+  expect(screen.getByRole("button", { name: "Continue with Google" })).not.toBeDisabled();
+});

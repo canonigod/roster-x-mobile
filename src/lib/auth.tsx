@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import * as Linking from "expo-linking";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { consumeAuthCallback, isAuthCallback, clearAuthCallbackCache } from "./googleSignIn";
 import { message } from "../components/ui";
 const AuthContext = createContext<{
   user: User | null;
@@ -34,7 +35,10 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       setUser(session?.user ?? null);
       setLoading(false);
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
-      if (event === "SIGNED_OUT") setRecovery(false);
+      if (event === "SIGNED_OUT") {
+        clearAuthCallbackCache();
+        setRecovery(false);
+      }
     });
     const initialVersion = version;
     void supabase.auth
@@ -53,23 +57,9 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       });
     async function handleURL(url: string) {
       try {
-        if (!url.startsWith("rosterx://auth/callback")) return;
-        const parsed = new URL(url),
-          params = new URLSearchParams(
-            parsed.hash.slice(1) || parsed.search.slice(1),
-          );
-        if (params.get("error_description"))
-          throw new Error(params.get("error_description")!);
-        const access_token = params.get("access_token"),
-          refresh_token = params.get("refresh_token");
-        if (access_token && refresh_token) {
-          const { error } = await supabase.auth.setSession({
-            access_token,
-            refresh_token,
-          });
-          if (error) throw error;
-          if (params.get("type") === "recovery" && mounted) setRecovery(true);
-        }
+        if (!isAuthCallback(url)) return;
+        const isRecovery = await consumeAuthCallback(url);
+        if (isRecovery && mounted) setRecovery(true);
       } catch (e) {
         if (mounted) setError(message(e));
       }

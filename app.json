@@ -7,7 +7,9 @@
     "icon": "./assets/logo.png",
     "scheme": "rosterx",
     "userInterfaceStyle": "dark",
-    "platforms": ["ios"],
+    "platforms": [
+      "ios"
+    ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.canonigod.rosterx",
@@ -24,7 +26,8 @@
           "microphonePermission": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-web-browser"
     ],
     "splash": {
       "image": "./assets/logo.png",

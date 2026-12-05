@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
+import { signInWithGoogle } from "../lib/googleSignIn";
 import {
   Brand,
   Button,
@@ -21,7 +22,24 @@ export function AuthScreen() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const submitting = useRef(false);
+  async function googleSignIn() {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await signInWithGoogle();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
   async function submit() {
+    if (submitting.current) return;
     setError("");
     setNotice("");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -37,6 +55,7 @@ export function AuthScreen() {
       );
       return;
     }
+    submitting.current = true;
     setBusy(true);
     try {
       if (mode === "recover") {
@@ -72,6 +91,7 @@ export function AuthScreen() {
     } catch (e) {
       setError(message(e));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -163,6 +183,14 @@ export function AuthScreen() {
           onPress={() => void submit()}
           busy={busy}
         />
+        {mode !== "recover" && (
+          <Button
+            secondary
+            title="Continue with Google"
+            onPress={() => void googleSignIn()}
+            disabled={busy}
+          />
+        )}
         <Button
           secondary
           title={mode === "login" ? "Create an account" : "Back to sign in"}

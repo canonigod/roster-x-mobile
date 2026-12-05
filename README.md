@@ -18,6 +18,7 @@ npm run ios
 ## Included
 
 - Email registration, email confirmation, persistent sign-in, password recovery, profile/password editing and sign-out.
+- Google sign-in through the system browser for development/installed builds; hosted provider activation is still pending.
 - Team setup, regular player create/edit/delete, player roles, priority status, ratings, photos and optional contact details.
 - Four-step match setup with 2–10 teams, team names/colors, existing/manual players, in/late/out availability, fees, arrival time and notes.
 - The same rating balancing and size limits as the web. Ratings remain in setup and never appear on completed match results or shared images.
@@ -30,7 +31,7 @@ Public URL: `https://piybkevfwxcdrclrnvgi.supabase.co`.
 
 The hosted schema is installed. [`supabase/schema.sql`](supabase/schema.sql) records the initial setup for new projects; do not rerun it on this project. It creates `profiles`, `teams`, `members` and a private `avatars` bucket with owner-scoped row/storage policies, including access for up to five team owners. The tables and bucket were created through a verified direct database connection. Real password sign-in, shared web/mobile profile and player operations, uploads, signed downloads and ownership policies were verified against the hosted project using temporary test accounts, then all test data was removed.
 
-In Supabase Authentication → URL Configuration, add `rosterx://auth/callback` to redirect URLs for confirmation/recovery links. Email authentication must be enabled. Co-owners use verified account emails; the creator can set up to five owners when creating a roster. Google is deliberately deferred. No Firebase users, rosters or files have been migrated or removed. The web app now uses the same Supabase schema and authentication project. Existing Firebase accounts/data were not imported or deleted.
+In Supabase Authentication → URL Configuration, add `rosterx://auth/callback` to redirect URLs for confirmation/recovery links. Email authentication must be enabled. Co-owners use verified account emails; the creator can set up to five owners when creating a roster. Google sign-in is implemented, but hosted activation and Google callback registration are pending. See [activation steps](docs/google-sign-in-setup.md). No Firebase users, rosters or files have been migrated or removed. The web app now uses the same Supabase schema and authentication project. Existing Firebase accounts/data were not imported or deleted.
 
 Only the project URL and publishable key belong in `EXPO_PUBLIC_*` variables. The database password and privileged service keys must never be included in the app or repository. Local `.env.local` is ignored by Git. Authentication sessions persist in the app's sandboxed AsyncStorage, following the Supabase React Native integration.
 
