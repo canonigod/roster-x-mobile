@@ -1,0 +1,114 @@
+import React from "react";
+import { Text } from "react-native";
+import { NavigationContainer, DarkTheme } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { AuthProvider, useAuth } from "./src/lib/auth";
+import { configured } from "./src/lib/supabase";
+import type { RootStack } from "./src/lib/navigation";
+import { AuthScreen, ResetPasswordScreen } from "./src/screens/AuthScreen";
+import { HomeScreen } from "./src/screens/HomeScreen";
+import { RosterScreen } from "./src/screens/RosterScreen";
+import { ProfileScreen } from "./src/screens/ProfileScreen";
+import { PlayerScreen } from "./src/screens/PlayerScreen";
+import { CreateGameScreen } from "./src/screens/CreateGameScreen";
+import { MatchScreen } from "./src/screens/MatchScreen";
+import { Busy, ErrorMessage, Page, s, colors } from "./src/components/ui";
+const Stack = createNativeStackNavigator<RootStack>();
+const Tabs = createBottomTabNavigator();
+function Main() {
+  return (
+    <Tabs.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.accentInk,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.line,
+        },
+        tabBarIcon: () => null,
+        tabBarLabelStyle: { fontSize: 14, fontWeight: "600" },
+        tabBarItemStyle: { paddingVertical: 10 },
+      }}
+    >
+      <Tabs.Screen name="Home" component={HomeScreen} />
+      <Tabs.Screen name="Players" component={RosterScreen} />
+      <Tabs.Screen name="Profile" component={ProfileScreen} />
+    </Tabs.Navigator>
+  );
+}
+function AppContent() {
+  const { user, loading, recovery, error } = useAuth();
+  if (!configured)
+    return (
+      <Page standalone>
+        <Text style={s.h1}>RosterX setup</Text>
+        <Text style={s.body}>
+          Add the public Supabase URL and publishable key to .env.local, then
+          restart Expo.
+        </Text>
+      </Page>
+    );
+  if (loading) return <Busy />;
+  if (recovery && user) return <ResetPasswordScreen />;
+  if (!user) return <AuthScreen />;
+  return (
+    <Stack.Navigator
+      key={user.id}
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.canvas },
+        headerTintColor: colors.ink,
+        contentStyle: { backgroundColor: colors.canvas },
+        headerTitleStyle: { fontWeight: "700" },
+      }}
+    >
+      <Stack.Screen
+        name="Main"
+        component={Main}
+        options={{ title: "RosterX" }}
+      />
+      <Stack.Screen
+        name="CreateGame"
+        component={CreateGameScreen}
+        options={{ title: "Create a game", headerBackButtonMenuEnabled: false }}
+      />
+      <Stack.Screen
+        name="Match"
+        component={MatchScreen}
+        options={{ title: "Match details" }}
+      />
+      <Stack.Screen
+        name="Player"
+        component={PlayerScreen}
+        options={{ title: "Your roster" }}
+      />
+    </Stack.Navigator>
+  );
+}
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <AuthProvider>
+        <NavigationContainer
+          theme={{
+            ...DarkTheme,
+            colors: {
+              ...DarkTheme.colors,
+              background: colors.canvas,
+              card: colors.surface,
+              text: colors.ink,
+              primary: colors.accentInk,
+              border: colors.line,
+            },
+          }}
+        >
+          <AppContent />
+        </NavigationContainer>
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}

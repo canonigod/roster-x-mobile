@@ -1,7 +1,58 @@
-# roster-x-mobile
+# RosterX for iOS
 
-RosterX for iOS, built with React Native. This repository is the mobile companion to [RosterX web](https://github.com/canonigod/roster-x).
+Native React Native app with Expo, matching the [web app](https://github.com/canonigod/roster-x)'s dark palette, images, copy, player ratings and team balancing. Targets iPhone only.
 
-The app will use the same Supabase backend as the web app for authentication, rosters, and player images.
+## Run
 
-Project setup is in progress; the native application has not been implemented yet.
+Use Node.js 22.23 or later (Expo SDK 58 requires a current Node runtime).
+
+```sh
+npm ci
+cp .env.example .env.local
+# Set EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local.
+npm run ios
+```
+
+`npm start` also shows a QR code for a compatible Expo Go installation on an iPhone. Real-device email callbacks require a development or standalone build with the `rosterx` URL scheme; Expo Go does not register that scheme.
+
+## Included
+
+- Email registration, email confirmation, persistent sign-in, password recovery, profile/password editing and sign-out.
+- Team setup, regular player create/edit/delete, player roles, priority status, ratings, photos and optional contact details.
+- Four-step match setup with 2–10 teams, team names/colors, existing/manual players, in/late/out availability, fees, arrival time and notes.
+- The same rating balancing and size limits as the web. Ratings remain in setup and never appear on completed match results or shared images.
+- Saved match on this device, isolated by account; saving a new match replaces that account's previous saved match.
+- **Share lineup image** captures the full result as a PNG and opens the iOS share sheet. Shares the actual image file, including all teams and match details, without a URL, player contacts, ratings or app controls.
+
+## Supabase setup
+
+Public URL: `https://piybkevfwxcdrclrnvgi.supabase.co`.
+
+Run [`supabase/schema.sql`](supabase/schema.sql) once in this project's SQL editor before using cloud rosters/profiles. It creates `profiles`, `teams`, `members` and a private `avatars` bucket with owner-scoped row/storage policies, including access for up to five team owners. The schema has **not** been applied remotely from this workspace because the connected Supabase account cannot access the project. Authentication and manual match creation do not require these tables; roster/profile features report errors and offer retry until setup is complete.
+
+In Supabase Authentication → URL Configuration, add `rosterx://auth/callback` to redirect URLs for confirmation/recovery links. Email authentication must be enabled. Co-owners use verified account emails; the creator can set up to five owners when creating a roster. Google is deliberately deferred. No Firebase users, rosters or files have been migrated or removed. This mobile schema is not yet used by the Firebase web app.
+
+Only the project URL and publishable key belong in `EXPO_PUBLIC_*` variables. The database password and privileged service keys must never be included in the app or repository. Local `.env.local` is ignored by Git. Authentication sessions persist in the app's sandboxed AsyncStorage, following the Supabase React Native integration.
+
+## Verify
+
+```sh
+npm test
+npm run typecheck
+npx expo install --check
+npm run export:ios
+```
+
+Tests exercise balancing/validation, excluding unavailable players, safe share content, save failures, account isolation, native result sharing, and PostgreSQL ownership policies (including forged image-reference rejection). iOS export verifies bundling; it is not an App Store binary or a substitute for testing on an iPhone. The generated `dist` folder is ignored.
+
+## Verification status
+
+The app was launched in Expo Go on an iPhone 17 Pro simulator. [Sign-in preview](docs/previews/ios-sign-in.png). Typecheck, iOS bundle export, 8 domain/Postgres tests and 4 native UI tests passed. Live cloud roster/profile operations and email callback configuration remain unverified until project access is available. The production build toolchain currently reports 3 moderate npm advisories inherited through Expo's minimatch dependency; no high/critical advisories. Do not use `npm audit fix --force`, which proposes downgrading Expo across major SDK versions.
+
+## Build for iPhone / App Store
+
+`eas.json` includes simulator, internal distribution and production profiles. Before signing a release, register `com.canonigod.rosterx` with your Apple Developer team and set the two public environment variables in the EAS build environment. Use the development profile for simulator builds; use `npm run dev` after installing the resulting simulator build. EAS login, Apple signing, store metadata and submission are not performed automatically.
+
+```sh
+npx eas-cli build --platform ios --profile production
+```

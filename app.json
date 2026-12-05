@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "RosterX",
+    "slug": "roster-x-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "scheme": "rosterx",
+    "userInterfaceStyle": "dark",
+    "platforms": ["ios"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.canonigod.rosterx",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo for your RosterX profile or a player.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-sharing"
+    ],
+    "splash": {
+      "image": "./assets/logo.png",
+      "backgroundColor": "#101112",
+      "resizeMode": "contain"
+    }
+  }
+}

@@ -1,0 +1,401 @@
+import React, { useEffect, useState } from "react";
+import { Alert, Pressable, Text, View } from "react-native";
+import { usePreventRemove } from "@react-navigation/native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { RootStack } from "../lib/navigation";
+import type { Match, MatchDetails, Player } from "../lib/match";
+import { prepareMatch, teamDefaults, validateMatchDetails } from "../lib/match";
+import { saveMatch } from "../lib/savedMatch";
+import { getRoster, getPlayers } from "../lib/data";
+import { useAuth } from "../lib/auth";
+import {
+  Button,
+  Choices,
+  ErrorMessage,
+  Field,
+  Page,
+  s,
+  message,
+} from "../components/ui";
+import { MatchResult } from "../components/MatchResult";
+import { roles } from "./PlayerScreen";
+const formats = ["5v5", "7v7", "9v9", "11v11", "Pickup"];
+const steps = ["Game details", "Team setup", "Add players", "Review teams"];
+export function CreateGameScreen({
+  navigation,
+}: NativeStackScreenProps<RootStack, "CreateGame">) {
+  const { user } = useAuth();
+  const [step, setStep] = useState(0),
+    [count, setCount] = useState("2"),
+    [details, setDetails] = useState<MatchDetails>({
+      gameDate: "",
+      gameLocation: "",
+      gameTime: "",
+      arrivalTime: "",
+      matchFormat: "7v7",
+      playerFee: "",
+      gameNotes: "",
+    });
+  const [teamDetails, setTeamDetails] = useState(
+      teamDefaults.map((t) => ({ ...t })),
+    ),
+    [regulars, setRegulars] = useState<Player[]>([]),
+    [players, setPlayers] = useState<Player[]>([]),
+    [game, setGame] = useState<Match | null>(null);
+  const [error, setError] = useState(""),
+    [rosterError, setRosterError] = useState(""),
+    [loading, setLoading] = useState(true),
+    [reload, setReload] = useState(0),
+    [saved, setSaved] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setRosterError("");
+    void (async () => {
+      try {
+        const roster = await getRoster(user!.id, user!.email);
+        const members = roster ? await getPlayers(roster.id) : [];
+        if (active) setRegulars(members);
+      } catch (e) {
+        if (active)
+          setRosterError(
+            `Could not load saved players: ${message(e)} You can still add players manually.`,
+          );
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user!.id, reload]);
+  usePreventRemove(
+    !saved && Boolean(details.gameLocation || players.length),
+    ({ data }) => {
+      Alert.alert(
+        "Discard this game?",
+        "Your previously saved match will stay on this device.",
+        [
+          { text: "Keep editing", style: "cancel" },
+          {
+            text: "Discard",
+            style: "destructive",
+            onPress: () => navigation.dispatch(data.action),
+          },
+        ],
+      );
+    },
+  );
+  function update<K extends keyof MatchDetails>(
+    field: K,
+    value: MatchDetails[K],
+  ) {
+    setDetails((previous) => ({ ...previous, [field]: value }));
+  }
+  function changePlayer(id: string, changes: Partial<Player>) {
+    setPlayers((previous) =>
+      previous.map((player) =>
+        player.id === id ? { ...player, ...changes } : player,
+      ),
+    );
+  }
+  function next() {
+    setError("");
+    try {
+      if (step === 0) {
+        validateMatchDetails(details);
+        if (
+          !Number.isInteger(Number(count)) ||
+          Number(count) < 2 ||
+          Number(count) > 10
+        )
+          throw new Error("Choose 2 to 10 teams.");
+      }
+      if (
+        step === 1 &&
+        teamDetails.slice(0, Number(count)).some((t) => !t.name.trim())
+      )
+        throw new Error("Give each team a name.");
+      setStep((previous) => previous + 1);
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+  function generate() {
+    setError("");
+    try {
+      setGame(prepareMatch(details, players, Number(count), teamDetails));
+      setStep(3);
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+  async function save() {
+    await saveMatch(AsyncStorage, user!.id, game!);
+    setSaved(true);
+  }
+  useEffect(() => {
+    if (saved) navigation.popToTop();
+  }, [saved, navigation]);
+  return (
+    <Page>
+      <Text style={s.h1}>Create a game</Text>
+      <Text style={s.muted}>Build your next match, one step at a time.</Text>
+      <View style={s.row}>
+        {steps.map((label, i) => (
+          <View
+            key={label}
+            style={{
+              width: "46%",
+              borderTopWidth: 3,
+              borderTopColor: step === i ? "#ff9473" : "#484c55",
+              paddingTop: 10,
+            }}
+          >
+            <Text style={step === i ? s.body : s.muted}>
+              0{i + 1} · {label}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <ErrorMessage error={error} />
+      {step === 0 && (
+        <View style={{ gap: 18 }}>
+          <Text accessibilityRole="header" style={s.h2}>
+            Game Details
+          </Text>
+          <Field
+            label="Number of teams (2–10)"
+            value={count}
+            onChangeText={setCount}
+            keyboardType="number-pad"
+          />
+          <Field
+            label="Date of the game (YYYY-MM-DD)"
+            value={details.gameDate}
+            onChangeText={(v) => update("gameDate", v)}
+            placeholder="2026-12-05"
+            keyboardType="numbers-and-punctuation"
+          />
+          <Field
+            label="Location of the game"
+            value={details.gameLocation}
+            onChangeText={(v) => update("gameLocation", v)}
+            placeholder="Enter the location"
+          />
+          <Field
+            label="Time of the game"
+            value={details.gameTime}
+            onChangeText={(v) => update("gameTime", v)}
+            placeholder="19:00"
+          />
+          <Field
+            label="Arrival time (optional)"
+            value={details.arrivalTime}
+            onChangeText={(v) => update("arrivalTime", v)}
+            placeholder="15 minutes early"
+          />
+          <Choices
+            label="Match format"
+            value={details.matchFormat}
+            options={formats.map((v) => ({ value: v, label: v }))}
+            onChange={(v) => update("matchFormat", v)}
+          />
+          <Field
+            label="Pitch cost"
+            value={details.playerFee}
+            onChangeText={(v) => update("playerFee", v)}
+            keyboardType="decimal-pad"
+            placeholder="120"
+          />
+          <Field
+            label="Notes for players"
+            value={details.gameNotes}
+            onChangeText={(v) => update("gameNotes", v)}
+            multiline
+          />
+          <Button title="Next" onPress={next} />
+        </View>
+      )}
+      {step === 1 && (
+        <View style={{ gap: 18 }}>
+          <Text style={s.h2}>Team Setup</Text>
+          {teamDetails.slice(0, Number(count)).map((team, i) => (
+            <View key={i} style={s.card}>
+              <Field
+                label={`Team ${i + 1} name`}
+                value={team.name}
+                onChangeText={(name) =>
+                  setTeamDetails((previous) =>
+                    previous.map((t, index) =>
+                      i === index ? { ...t, name } : t,
+                    ),
+                  )
+                }
+              />
+              <Text style={s.label}>Team color</Text>
+              <View style={s.row}>
+                {teamDefaults.map((color) => (
+                  <Pressable
+                    key={color.color}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`Team ${i + 1} color ${color.name}`}
+                    accessibilityState={{
+                      selected: team.color === color.color,
+                    }}
+                    onPress={() =>
+                      setTeamDetails((previous) =>
+                        previous.map((t, index) =>
+                          i === index
+                            ? { ...t, color: color.color, name: color.name }
+                            : t,
+                        ),
+                      )
+                    }
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      backgroundColor: color.color,
+                      borderWidth: team.color === color.color ? 4 : 1,
+                      borderColor:
+                        team.color === color.color ? "#ff9473" : "#858c99",
+                    }}
+                  />
+                ))}
+              </View>
+            </View>
+          ))}
+          <Button title="Next" onPress={next} />
+          <Button secondary title="Back" onPress={() => setStep(0)} />
+        </View>
+      )}
+      {step === 2 && (
+        <View style={{ gap: 18 }}>
+          <Text style={s.h2}>Add Players</Text>
+          <Text style={s.muted}>
+            Choose your regulars or add someone manually. Mark players out
+            before generating teams. Late players stay in the lineup.
+          </Text>
+          {loading && <Text style={s.muted}>Loading saved players…</Text>}
+          {rosterError && (
+            <>
+              <ErrorMessage error={rosterError} />
+              <Button
+                title="Retry loading players"
+                secondary
+                onPress={() => setReload((n) => n + 1)}
+              />
+            </>
+          )}
+          {regulars.map((player) => {
+            const selected = players.some((p) => p.id === player.id);
+            return (
+              <Pressable
+                key={player.id}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: selected }}
+                onPress={() =>
+                  setPlayers((previous) =>
+                    selected
+                      ? previous.filter((p) => p.id !== player.id)
+                      : [...previous, { ...player, availabilityStatus: "in" }],
+                  )
+                }
+                style={[s.card, selected && { borderColor: "#ff9473" }]}
+              >
+                <Text style={s.body}>
+                  {selected ? "✓ " : "+ "}
+                  {player.name} · {player.role} · {player.rating}/10
+                </Text>
+              </Pressable>
+            );
+          })}
+          {players.map((player) => (
+            <View key={player.id} style={s.card}>
+              {player.id.startsWith("manual-") ? (
+                <>
+                  <Field
+                    label="Player name"
+                    value={player.name}
+                    onChangeText={(name) => changePlayer(player.id, { name })}
+                  />
+                  <Choices
+                    label="Role"
+                    value={player.role}
+                    options={roles.map((role) => ({
+                      label: role,
+                      value: role,
+                    }))}
+                    onChange={(role) => changePlayer(player.id, { role })}
+                  />
+                </>
+              ) : (
+                <Text style={s.h2}>{player.name}</Text>
+              )}
+              <Field
+                label={`Rating for ${player.name || "new player"} (0–10)`}
+                value={Number.isNaN(player.rating) ? "" : String(player.rating)}
+                onChangeText={(value) =>
+                  changePlayer(player.id, {
+                    rating: value.trim() ? Number(value) : NaN,
+                  })
+                }
+                keyboardType="decimal-pad"
+              />
+              <Choices
+                label={`Availability for ${player.name || "new player"}`}
+                value={player.availabilityStatus || "in"}
+                options={[
+                  { label: "In", value: "in" },
+                  { label: "Late", value: "late" },
+                  { label: "Out", value: "out" },
+                ]}
+                onChange={(value) =>
+                  changePlayer(player.id, {
+                    availabilityStatus: value as Player["availabilityStatus"],
+                  })
+                }
+              />
+              <Button
+                title="Remove from game"
+                secondary
+                onPress={() =>
+                  setPlayers((previous) =>
+                    previous.filter((p) => p.id !== player.id),
+                  )
+                }
+              />
+            </View>
+          ))}
+          <Button
+            title="Add another player"
+            secondary
+            onPress={() =>
+              setPlayers((previous) => [
+                ...previous,
+                {
+                  id: `manual-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                  name: "",
+                  rating: 0,
+                  role: "player",
+                  availabilityStatus: "in",
+                },
+              ])
+            }
+          />
+          <Text style={s.muted}>
+            {players.filter((p) => p.availabilityStatus !== "out").length}{" "}
+            available · At least {count} required
+          </Text>
+          <Button title="Generate match" onPress={generate} />
+          <Button title="Back" secondary onPress={() => setStep(1)} />
+        </View>
+      )}
+      {step === 3 && game && (
+        <MatchResult game={game} onBack={() => setStep(2)} onSave={save} />
+      )}
+    </Page>
+  );
+}
