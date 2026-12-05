@@ -28,9 +28,9 @@ npm run ios
 
 Public URL: `https://piybkevfwxcdrclrnvgi.supabase.co`.
 
-Run [`supabase/schema.sql`](supabase/schema.sql) once in this project's SQL editor before using cloud rosters/profiles. It creates `profiles`, `teams`, `members` and a private `avatars` bucket with owner-scoped row/storage policies, including access for up to five team owners. The schema has **not** been applied remotely from this workspace because the connected Supabase account cannot access the project. Authentication and manual match creation do not require these tables; roster/profile features report errors and offer retry until setup is complete.
+The hosted schema is installed. [`supabase/schema.sql`](supabase/schema.sql) records the initial setup for new projects; do not rerun it on this project. It creates `profiles`, `teams`, `members` and a private `avatars` bucket with owner-scoped row/storage policies, including access for up to five team owners. The tables and bucket were created through a verified direct database connection. Real password sign-in, shared web/mobile profile and player operations, uploads, signed downloads and ownership policies were verified against the hosted project using temporary test accounts, then all test data was removed.
 
-In Supabase Authentication → URL Configuration, add `rosterx://auth/callback` to redirect URLs for confirmation/recovery links. Email authentication must be enabled. Co-owners use verified account emails; the creator can set up to five owners when creating a roster. Google is deliberately deferred. No Firebase users, rosters or files have been migrated or removed. This mobile schema is not yet used by the Firebase web app.
+In Supabase Authentication → URL Configuration, add `rosterx://auth/callback` to redirect URLs for confirmation/recovery links. Email authentication must be enabled. Co-owners use verified account emails; the creator can set up to five owners when creating a roster. Google is deliberately deferred. No Firebase users, rosters or files have been migrated or removed. The web app now uses the same Supabase schema and authentication project. Existing Firebase accounts/data were not imported or deleted.
 
 Only the project URL and publishable key belong in `EXPO_PUBLIC_*` variables. The database password and privileged service keys must never be included in the app or repository. Local `.env.local` is ignored by Git. Authentication sessions persist in the app's sandboxed AsyncStorage, following the Supabase React Native integration.
 
@@ -47,7 +47,7 @@ Tests exercise balancing/validation, excluding unavailable players, safe share c
 
 ## Verification status
 
-The app was launched in Expo Go on an iPhone 17 Pro simulator. [Sign-in preview](docs/previews/ios-sign-in.png). Typecheck, iOS bundle export, 8 domain/Postgres tests and 4 native UI tests passed. Live cloud roster/profile operations and email callback configuration remain unverified until project access is available. The production build toolchain currently reports 3 moderate npm advisories inherited through Expo's minimatch dependency; no high/critical advisories. Do not use `npm audit fix --force`, which proposes downgrading Expo across major SDK versions.
+The app was launched in Expo Go on an iPhone 17 Pro simulator. [Sign-in preview](docs/previews/ios-sign-in.png). Typecheck, iOS bundle export, 8 domain/Postgres tests and 4 native UI tests passed. Live cloud roster/profile operations, image upload/download, and account isolation were verified. Email delivery and callback allowlist configuration remain unverified; those settings require Supabase project management access. The production build toolchain currently reports 3 moderate npm advisories inherited through Expo's minimatch dependency; no high/critical advisories. Do not use `npm audit fix --force`, which proposes downgrading Expo across major SDK versions.
 
 ## Build for iPhone / App Store
 

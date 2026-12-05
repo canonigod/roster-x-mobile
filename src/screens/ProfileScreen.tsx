@@ -72,7 +72,7 @@ export function ProfileScreen() {
           if (active) {
             setChecklist(checked);
             if (profile) {
-              setName(profile.name);
+              setName(profile.name || user?.user_metadata.name || "");
               setPhone(profile.phone_number);
               setAvatarPath(profile.avatar_path);
             }
