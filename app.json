@@ -15,7 +15,8 @@
       "bundleIdentifier": "com.canonigod.rosterx",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "buildNumber": "2"
     },
     "plugins": [
       [
@@ -33,6 +34,12 @@
       "image": "./assets/logo.png",
       "backgroundColor": "#101112",
       "resizeMode": "contain"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ea00c7e5-5c17-4829-912d-226ebde2ff48"
+      }
+    },
+    "owner": "canonigod"
   }
 }

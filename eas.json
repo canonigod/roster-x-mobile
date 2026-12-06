@@ -22,10 +22,16 @@
       "autoIncrement": true,
       "ios": {
         "image": "sdk-58"
-      }
+      },
+      "environment": "production"
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6843536053",
+        "appleTeamId": "BCHSSPBR23"
+      }
+    }
   }
 }

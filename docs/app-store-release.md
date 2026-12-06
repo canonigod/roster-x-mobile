@@ -1,0 +1,33 @@
+# RosterX iOS release
+
+## Release target
+
+- Expo project: `@canonigod/roster-x-mobile`
+- Bundle ID: `com.canonigod.rosterx`
+- Apple team: `BCHSSPBR23`
+- App Store Connect app: [6843536053](https://appstoreconnect.apple.com/apps/6843536053)
+- Initial version/build: `1.0.0 (2)`
+- [Production build](https://expo.dev/accounts/canonigod/projects/roster-x-mobile/builds/1f54b899-b70a-43e5-a472-c37183045a79)
+- [Upload attempt](https://expo.dev/accounts/canonigod/projects/roster-x-mobile/submissions/8039efd5-dc07-43fe-b6d4-bbb06d4203aa)
+
+Apple signing is configured in EAS. Public Supabase configuration is stored in the EAS production environment. Private signing/API keys remain in the credentials service and must not be committed.
+
+## Upload result
+
+The production build and EAS submission both finished successfully. Apple has received version `1.0.0 (2)`; it was not yet listed among TestFlight builds in the immediate processing check. No version is live and no App Review request has been submitted.
+
+The pulled `store.config.json` is an incomplete draft: metadata validation reports a missing `privacyPolicyUrl`. It has not been pushed as a completed listing.
+
+## Public-release work remaining
+
+An upload to App Store Connect does not publish the app or submit it for App Review. Check the linked build/upload pages for the current state.
+
+- Replace the temporary listing name; Apple reports `RosterX` is already taken.
+- Complete the listing description, support/privacy URLs, screenshots, app privacy disclosures, pricing/availability and review access information.
+- Implement in-app account deletion (account creation exists; deletion does not).
+- Add and verify a privacy-preserving equivalent login option for Google sign-in, such as Sign in with Apple, per review guideline 4.8.
+- Verify the full Google callback round trip on a signed build.
+- Confirm rights to the existing football-player hero artwork before public distribution.
+- Test the signed release on real iPhones and the iPhone Duo simulator before claiming Duo compatibility.
+
+References: [Expo submission](https://docs.expo.dev/submit/ios/), [Apple review guidelines](https://developer.apple.com/app-store/review/guidelines/).
