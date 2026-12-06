@@ -10,6 +10,7 @@ import { saveMatch } from "../lib/savedMatch";
 import { getRoster, getPlayers } from "../lib/data";
 import { useAuth } from "../lib/auth";
 import {
+  AdaptiveGrid,
   Button,
   Choices,
   ErrorMessage,
@@ -38,8 +39,8 @@ export function CreateGameScreen({
       gameNotes: "",
     });
   const [teamDetails, setTeamDetails] = useState(
-      teamDefaults.map((t) => ({ ...t })),
-    ),
+    teamDefaults.map((t) => ({ ...t })),
+  ),
     [regulars, setRegulars] = useState<Player[]>([]),
     [players, setPlayers] = useState<Player[]>([]),
     [game, setGame] = useState<Match | null>(null);
@@ -147,7 +148,9 @@ export function CreateGameScreen({
           <View
             key={label}
             style={{
-              width: "46%",
+              flexBasis: 160,
+              flexGrow: 1,
+              minWidth: 0,
               borderTopWidth: 3,
               borderTopColor: step === i ? "#ff9473" : "#484c55",
               paddingTop: 10,
@@ -221,52 +224,54 @@ export function CreateGameScreen({
       {step === 1 && (
         <View style={{ gap: 18 }}>
           <Text style={s.h2}>Team Setup</Text>
-          {teamDetails.slice(0, Number(count)).map((team, i) => (
-            <View key={i} style={s.card}>
-              <Field
-                label={`Team ${i + 1} name`}
-                value={team.name}
-                onChangeText={(name) =>
-                  setTeamDetails((previous) =>
-                    previous.map((t, index) =>
-                      i === index ? { ...t, name } : t,
-                    ),
-                  )
-                }
-              />
-              <Text style={s.label}>Team color</Text>
-              <View style={s.row}>
-                {teamDefaults.map((color) => (
-                  <Pressable
-                    key={color.color}
-                    accessibilityRole="radio"
-                    accessibilityLabel={`Team ${i + 1} color ${color.name}`}
-                    accessibilityState={{
-                      selected: team.color === color.color,
-                    }}
-                    onPress={() =>
-                      setTeamDetails((previous) =>
-                        previous.map((t, index) =>
-                          i === index
-                            ? { ...t, color: color.color, name: color.name }
-                            : t,
-                        ),
-                      )
-                    }
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
-                      backgroundColor: color.color,
-                      borderWidth: team.color === color.color ? 4 : 1,
-                      borderColor:
-                        team.color === color.color ? "#ff9473" : "#858c99",
-                    }}
-                  />
-                ))}
+          <AdaptiveGrid>
+            {teamDetails.slice(0, Number(count)).map((team, i) => (
+              <View key={i} style={s.card}>
+                <Field
+                  label={`Team ${i + 1} name`}
+                  value={team.name}
+                  onChangeText={(name) =>
+                    setTeamDetails((previous) =>
+                      previous.map((t, index) =>
+                        i === index ? { ...t, name } : t,
+                      ),
+                    )
+                  }
+                />
+                <Text style={s.label}>Team color</Text>
+                <View style={s.row}>
+                  {teamDefaults.map((color) => (
+                    <Pressable
+                      key={color.color}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`Team ${i + 1} color ${color.name}`}
+                      accessibilityState={{
+                        selected: team.color === color.color,
+                      }}
+                      onPress={() =>
+                        setTeamDetails((previous) =>
+                          previous.map((t, index) =>
+                            i === index
+                              ? { ...t, color: color.color, name: color.name }
+                              : t,
+                          ),
+                        )
+                      }
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 22,
+                        backgroundColor: color.color,
+                        borderWidth: team.color === color.color ? 4 : 1,
+                        borderColor:
+                          team.color === color.color ? "#ff9473" : "#858c99",
+                      }}
+                    />
+                  ))}
+                </View>
               </View>
-            </View>
-          ))}
+            ))}
+          </AdaptiveGrid>
           <Button title="Next" onPress={next} />
           <Button secondary title="Back" onPress={() => setStep(0)} />
         </View>

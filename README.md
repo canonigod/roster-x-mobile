@@ -57,3 +57,11 @@ The app was launched in Expo Go on an iPhone 17 Pro simulator. [Sign-in preview]
 ```sh
 npx eas-cli build --platform ios --profile production
 ```
+
+## Adaptive iPhone layouts
+
+The app permits rotation and adapts to the available window width, including changes while a screen is open. EAS profiles use the `sdk-58` image for the iOS 27.1 toolchain required by iPhone Duo; a JavaScript update alone cannot change the orientation or native SDK of an installed binary.
+
+Before release, test a development build in Xcode 27.1 Device Hub on iPhone Duo: folded, open, partially open, both orientations, and both Split View windows. Check left/right rail safe areas, large accessibility text, keyboard scrolling, and retained player selections/form entries through each resize. Share a lineup from compact and expanded layouts and inspect the entire PNG. Also repeat the core flows on a standard iPhone.
+
+The local Mac currently has Xcode 26.4.1 and iOS 26.4 simulators, so Duo hardware/pose behavior has not been verified locally. See [Expo’s Duo guide](https://expo.dev/blog/supporting-iphone-duo) for the required toolchain and device checks.

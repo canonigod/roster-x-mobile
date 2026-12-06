@@ -16,6 +16,7 @@ import { choosePhoto } from "../lib/photos";
 import { useAuth } from "../lib/auth";
 import {
   Busy,
+  AdaptiveGrid,
   Button,
   ErrorMessage,
   Field,
@@ -196,43 +197,45 @@ export function RosterScreen() {
           </Text>
         </View>
       )}
-      {players.map((player) => (
-        <View key={player.id} style={s.card}>
-          <View style={s.row}>
-            {player.avatar ? (
-              <Image source={{ uri: player.avatar }} style={s.avatar} />
-            ) : (
-              <View
-                style={[
-                  s.avatar,
-                  { alignItems: "center", justifyContent: "center" },
-                ]}
-              >
-                <Text style={s.h2}>{player.name.slice(0, 1)}</Text>
+      <AdaptiveGrid>
+        {players.map((player) => (
+          <View key={player.id} style={s.card}>
+            <View style={s.row}>
+              {player.avatar ? (
+                <Image source={{ uri: player.avatar }} style={s.avatar} />
+              ) : (
+                <View
+                  style={[
+                    s.avatar,
+                    { alignItems: "center", justifyContent: "center" },
+                  ]}
+                >
+                  <Text style={s.h2}>{player.name.slice(0, 1)}</Text>
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={s.h2}>{player.name}</Text>
+                <Text style={s.muted}>
+                  {player.role} · {player.status}
+                </Text>
               </View>
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={s.h2}>{player.name}</Text>
-              <Text style={s.muted}>
-                {player.role} · {player.status}
+              <Text
+                accessibilityLabel={`Skill rating ${player.rating} out of 10`}
+                style={[s.body, { color: "#ff9473" }]}
+              >
+                {player.rating}/10
               </Text>
             </View>
-            <Text
-              accessibilityLabel={`Skill rating ${player.rating} out of 10`}
-              style={[s.body, { color: "#ff9473" }]}
-            >
-              {player.rating}/10
-            </Text>
+            <Button
+              title={`Edit ${player.name}`}
+              secondary
+              onPress={() =>
+                navigation.navigate("Player", { teamId: roster.id, player })
+              }
+            />
           </View>
-          <Button
-            title={`Edit ${player.name}`}
-            secondary
-            onPress={() =>
-              navigation.navigate("Player", { teamId: roster.id, player })
-            }
-          />
-        </View>
-      ))}
+        ))}
+      </AdaptiveGrid>
     </Page>
   );
 }

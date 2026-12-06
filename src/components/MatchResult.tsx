@@ -4,7 +4,7 @@ import { captureRef, releaseCapture } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import type { Match } from "../lib/match";
 import { shareLines } from "../lib/match";
-import { Brand, Button, ErrorMessage, s, message } from "./ui";
+import { AdaptiveGrid, Brand, Button, ErrorMessage, s, message } from "./ui";
 export function MatchResult({
   game,
   onSave,
@@ -81,43 +81,45 @@ export function MatchResult({
             {line}
           </Text>
         ))}
-        {game.teams.map((team, i) => (
-          <View key={i} style={[s.card, { backgroundColor: "#1b1c1f" }]}>
-            <View style={s.row}>
-              <View
-                style={{
-                  height: 18,
-                  width: 18,
-                  borderRadius: 9,
-                  backgroundColor: team.color,
-                  borderWidth: 1,
-                  borderColor: "#858c99",
-                }}
-              />
-              <Text style={[s.h2, { flex: 1 }]}>Team {team.name}</Text>
-            </View>
-            {team.players.map((player, j) => (
-              <View
-                key={j}
-                style={[
-                  s.between,
-                  {
-                    paddingVertical: 8,
-                    borderTopWidth: 1,
-                    borderTopColor: "#484c55",
-                    alignItems: "flex-start",
-                  },
-                ]}
-              >
-                <Text style={[s.body, { flex: 1 }]}>{player.name}</Text>
-                <Text style={[s.muted, { flex: 1, textAlign: "right" }]}>
-                  {player.role || "player"}
-                  {player.availabilityStatus === "late" ? " · Late" : ""}
-                </Text>
+        <AdaptiveGrid>
+          {game.teams.map((team, i) => (
+            <View key={i} style={[s.card, { backgroundColor: "#1b1c1f" }]}>
+              <View style={s.row}>
+                <View
+                  style={{
+                    height: 18,
+                    width: 18,
+                    borderRadius: 9,
+                    backgroundColor: team.color,
+                    borderWidth: 1,
+                    borderColor: "#858c99",
+                  }}
+                />
+                <Text style={[s.h2, { flex: 1 }]}>Team {team.name}</Text>
               </View>
-            ))}
-          </View>
-        ))}
+              {team.players.map((player, j) => (
+                <View
+                  key={j}
+                  style={[
+                    s.between,
+                    {
+                      paddingVertical: 8,
+                      borderTopWidth: 1,
+                      borderTopColor: "#484c55",
+                      alignItems: "flex-start",
+                    },
+                  ]}
+                >
+                  <Text style={[s.body, { flex: 1 }]}>{player.name}</Text>
+                  <Text style={[s.muted, { flex: 1, textAlign: "right" }]}>
+                    {player.role || "player"}
+                    {player.availabilityStatus === "late" ? " · Late" : ""}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ))}
+        </AdaptiveGrid>
       </View>
       <Button
         title="Share lineup image"

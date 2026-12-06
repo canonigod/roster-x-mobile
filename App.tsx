@@ -1,8 +1,9 @@
 import React from "react";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 import { NavigationContainer, DarkTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createNativeBottomTabNavigator } from "@react-navigation/bottom-tabs/unstable";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "./src/lib/auth";
@@ -18,7 +19,20 @@ import { MatchScreen } from "./src/screens/MatchScreen";
 import { Busy, ErrorMessage, Page, s, colors } from "./src/components/ui";
 const Stack = createNativeStackNavigator<RootStack>();
 const Tabs = createBottomTabNavigator();
+const NativeTabs = Platform.OS === "ios" ? createNativeBottomTabNavigator() : null;
 function Main() {
+  if (NativeTabs) {
+    return (
+      <NativeTabs.Navigator screenOptions={{ tabBarActiveTintColor: colors.accentInk }}>
+        <NativeTabs.Screen name="Home" component={HomeScreen}
+          options={{ tabBarIcon: { type: "sfSymbol", name: "house" } }} />
+        <NativeTabs.Screen name="Players" component={RosterScreen}
+          options={{ tabBarIcon: { type: "sfSymbol", name: "person.3" } }} />
+        <NativeTabs.Screen name="Profile" component={ProfileScreen}
+          options={{ tabBarIcon: { type: "sfSymbol", name: "person.crop.circle" } }} />
+      </NativeTabs.Navigator>
+    );
+  }
   return (
     <Tabs.Navigator
       screenOptions={{

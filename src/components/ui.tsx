@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useContext, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -10,7 +10,9 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import type { TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 export const colors = {
@@ -27,7 +29,14 @@ export const colors = {
 };
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: 20, gap: 20, paddingBottom: 40 },
+  content: {
+    padding: 20,
+    gap: 20,
+    paddingBottom: 40,
+    width: "100%",
+    maxWidth: 1000,
+    alignSelf: "center",
+  },
   card: {
     padding: 20,
     gap: 14,
@@ -52,6 +61,7 @@ export const s = StyleSheet.create({
     flexWrap: "wrap",
   },
   between: {
+    flexWrap: "wrap",
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -69,6 +79,8 @@ export const s = StyleSheet.create({
   },
   label: { color: colors.ink, fontWeight: "600", fontSize: 14 },
   button: {
+    maxWidth: "100%",
+    flexShrink: 1,
     minHeight: 48,
     paddingHorizontal: 18,
     paddingVertical: 13,
@@ -84,7 +96,7 @@ export const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
-  buttonText: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  buttonText: { color: "#fff", fontSize: 15, fontWeight: "700", flexShrink: 1, textAlign: "center" },
   avatar: {
     width: 50,
     height: 50,
@@ -103,27 +115,57 @@ export function Page({
   children,
   standalone = false,
 }: React.PropsWithChildren<{ standalone?: boolean }>) {
+  const { width } = useWindowDimensions();
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   return (
     <SafeAreaView
       style={s.screen}
       edges={
-        standalone ? ["top", "left", "right", "bottom"] : ["left", "right"]
+        standalone ? ["top", "left", "right", "bottom"] : ["left", "right", "bottom"]
       }
     >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={100}
+        keyboardVerticalOffset={headerHeight}
       >
         <ScrollView
-          contentContainerStyle={s.content}
+          testID="page-scroll"
+          contentContainerStyle={[
+            s.content,
+            { paddingHorizontal: width < 380 ? 12 : 20 },
+            standalone && { maxWidth: 640 },
+          ]}
           keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
         >
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+// Measure available content, including space reserved by safe areas and navigation rails.
+export function AdaptiveGrid({ children }: React.PropsWithChildren) {
+  const [width, setWidth] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  const columns = width >= 660 * Math.max(1, fontScale) ? 2 : 1;
+  return (
+    <View
+      testID="adaptive-grid"
+      style={[s.row, { alignItems: "stretch", gap: 20 }]}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+    >
+      {React.Children.toArray(children).map((child) => (
+        <View
+          key={React.isValidElement(child) ? child.key : undefined}
+          testID="adaptive-grid-item"
+          style={{ width: columns === 1 ? "100%" : (width - 20) / 2, minWidth: 0 }}
+        >
+          {child}
+        </View>
+      ))}
+    </View>
   );
 }
 export function Button({

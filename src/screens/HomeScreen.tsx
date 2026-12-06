@@ -1,13 +1,14 @@
 import React, { useCallback, useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Image, Text, View, useWindowDimensions } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { AppNavigation } from "../lib/navigation";
 import type { Match } from "../lib/match";
 import { loadMatch } from "../lib/savedMatch";
 import { useAuth } from "../lib/auth";
-import { Brand, Button, Page, s } from "../components/ui";
+import { AdaptiveGrid, Brand, Button, Page, s } from "../components/ui";
 export function HomeScreen() {
+  const { width } = useWindowDimensions();
   const navigation = useNavigation<AppNavigation>(),
     { user } = useAuth();
   const [saved, setSaved] = useState<Match | null>(null);
@@ -27,7 +28,7 @@ export function HomeScreen() {
       <Brand />
       <View style={s.card}>
         <Text style={s.eyebrow}>PICKUP GAME TEAM GENERATOR</Text>
-        <Text style={[s.h1, { fontSize: 44 }]}>
+        <Text style={[s.h1, { fontSize: width < 380 ? 32 : 44 }]}>
           FAIR TEAMS.{"\n"}MORE PLAY.
         </Text>
         <Text style={s.muted}>
@@ -59,26 +60,28 @@ export function HomeScreen() {
           />
         </View>
       )}
-      {[
-        [
-          "Choose who’s playing",
-          "Select your regular players or add someone manually for this game.",
-        ],
-        [
-          "Rate the players",
-          "Use skill ratings from 0 to 10 and choose how many teams you need.",
-        ],
-        [
-          "Generate and share",
-          "Review the teams and share a lineup image with your group.",
-        ],
-      ].map(([title, body], i) => (
-        <View style={s.card} key={title}>
-          <Text style={s.eyebrow}>0{i + 1}</Text>
-          <Text style={s.h2}>{title}</Text>
-          <Text style={s.muted}>{body}</Text>
-        </View>
-      ))}
+      <AdaptiveGrid>
+        {[
+          [
+            "Choose who’s playing",
+            "Select your regular players or add someone manually for this game.",
+          ],
+          [
+            "Rate the players",
+            "Use skill ratings from 0 to 10 and choose how many teams you need.",
+          ],
+          [
+            "Generate and share",
+            "Review the teams and share a lineup image with your group.",
+          ],
+        ].map(([title, body], i) => (
+          <View style={s.card} key={title}>
+            <Text style={s.eyebrow}>0{i + 1}</Text>
+            <Text style={s.h2}>{title}</Text>
+            <Text style={s.muted}>{body}</Text>
+          </View>
+        ))}
+      </AdaptiveGrid>
       <View style={[s.card, { backgroundColor: "#554099" }]}>
         <Text style={s.h1}>Who's on which team?{"\n"}Sort it here.</Text>
         <Text style={s.body}>
