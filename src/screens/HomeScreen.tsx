@@ -6,7 +6,8 @@ import type { AppNavigation } from "../lib/navigation";
 import type { Match } from "../lib/match";
 import { loadMatch } from "../lib/savedMatch";
 import { useAuth } from "../lib/auth";
-import { AdaptiveGrid, Brand, Button, Page, s } from "../components/ui";
+import { TwoPanePage } from "../components/TwoPanePage";
+import { AdaptiveGrid, Brand, Button, s } from "../components/ui";
 export function HomeScreen() {
   const { width } = useWindowDimensions();
   const navigation = useNavigation<AppNavigation>(),
@@ -24,7 +25,7 @@ export function HomeScreen() {
     }, [user!.id]),
   );
   return (
-    <Page>
+    <TwoPanePage primary={<>
       <Brand />
       <View style={s.card}>
         <Text style={s.eyebrow}>PICKUP GAME TEAM GENERATOR</Text>
@@ -42,10 +43,11 @@ export function HomeScreen() {
         />
         <Image
           source={require("../../assets/hero.png")}
-          style={{ height: 230, width: "100%" }}
-          resizeMode="cover"
+          style={{ aspectRatio: 1272 / 1440, width: "100%" }}
+          resizeMode="contain"
         />
       </View>
+    </>} secondary={<View style={{ gap: 20 }}>
       <Text style={s.h2}>Your team generator</Text>
       {saved && (
         <View style={s.card}>
@@ -93,6 +95,6 @@ export function HomeScreen() {
           onPress={() => navigation.navigate("CreateGame")}
         />
       </View>
-    </Page>
+    </View>} />
   );
 }

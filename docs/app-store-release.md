@@ -31,3 +31,14 @@ An upload to App Store Connect does not publish the app or submit it for App Rev
 - Test the signed release on real iPhones and the iPhone Duo simulator before claiming Duo compatibility.
 
 References: [Expo submission](https://docs.expo.dev/submit/ios/), [Apple review guidelines](https://developer.apple.com/app-store/review/guidelines/).
+
+## Duo split layout update — build 3
+
+Build `1.0.0 (3)` and its App Store Connect upload finished successfully:
+
+- [Build](https://expo.dev/accounts/canonigod/projects/roster-x-mobile/builds/7638b022-92bc-4072-a10b-f725f498ab48)
+- [Submission](https://expo.dev/accounts/canonigod/projects/roster-x-mobile/submissions/678b4322-8236-4b4a-b884-0a0db4759170)
+
+Authentication and Home now use independent panes on expanded displays. iOS 27.1+ uses Expo UI's native ArrangementView to follow the fold. Compact displays retain the stacked layout. The hero image uses its original aspect ratio and contain scaling. Form data survives closing/reopening and rotation in tests.
+
+Checks: 8 domain/Postgres tests, 23 UI tests, TypeScript and iOS export passed; the signed cloud native build also passed. Actual Duo visual/hinge testing remains pending: the local Xcode is 26.4.1, and the attempted remote Duo simulator was rejected because the Expo account plan does not enable Simulators. No subscription was changed. This native dependency requires installing the new TestFlight build, not just reloading the previous binary.

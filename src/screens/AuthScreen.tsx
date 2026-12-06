@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
+import { TwoPanePage } from "../components/TwoPanePage";
 import { signInWithGoogle } from "../lib/googleSignIn";
 import {
   Brand,
@@ -103,7 +104,7 @@ export function AuthScreen() {
     setConfirm("");
   }
   return (
-    <Page standalone>
+    <TwoPanePage standalone primary={<>
       <Brand />
       <View style={s.card}>
         <Text style={s.eyebrow}>PICKUP GAME TEAM GENERATOR</Text>
@@ -113,10 +114,11 @@ export function AuthScreen() {
         </Text>
         <Image
           source={require("../../assets/hero.png")}
-          style={{ width: "100%", height: 200 }}
-          resizeMode="cover"
+          style={{ width: "100%", aspectRatio: 1272 / 1440 }}
+          resizeMode="contain"
         />
       </View>
+    </>} secondary={
       <View style={s.card}>
         <Text style={s.h2}>
           {mode === "register"
@@ -206,7 +208,7 @@ export function AuthScreen() {
           />
         )}
       </View>
-    </Page>
+    } />
   );
 }
 export function ResetPasswordScreen() {
