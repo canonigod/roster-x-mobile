@@ -8,9 +8,13 @@ jest.mock("../src/lib/googleSignIn", () => ({ signInWithGoogle: jest.fn() }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { signInWithPassword: jest.fn() } } }));
 test("Google is available for sign in and registration, but not password recovery", async () => {
   await render(<AuthScreen />);
-  expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Continue with Google" })).toHaveStyle({ backgroundColor: "#fff" });
+  expect(screen.getByText("Continue with Google")).toHaveStyle({ color: "#1f1f1f" });
+  expect(screen.getByTestId("google-sign-in-icon")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Create an account" }));
-  expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Continue with Google" })).toHaveStyle({ backgroundColor: "#fff" });
+  expect(screen.getByText("Continue with Google")).toHaveStyle({ color: "#1f1f1f" });
+  expect(screen.getByTestId("google-sign-in-icon")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Back to sign in" }));
   await fireEvent.press(screen.getByRole("button", { name: "Forgot your password?" }));
   expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull();

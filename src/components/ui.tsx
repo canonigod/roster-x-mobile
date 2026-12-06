@@ -173,12 +173,14 @@ export function Button({
   title,
   onPress,
   secondary = false,
+  google = false,
   busy = false,
   disabled = false,
 }: {
   title: string;
   onPress: () => void;
   secondary?: boolean;
+  google?: boolean;
   busy?: boolean;
   disabled?: boolean;
 }) {
@@ -191,11 +193,15 @@ export function Button({
       style={({ pressed }) => [
         s.button,
         secondary && s.secondary,
+        google && { backgroundColor: "#fff", borderWidth: 1, borderColor: "#dadce0" },
         { opacity: disabled || busy ? 0.45 : pressed ? 0.75 : 1 },
       ]}
     >
-      {busy && <ActivityIndicator color="#fff" />}
-      <Text style={s.buttonText}>{title}</Text>
+      {busy ? <ActivityIndicator color={google ? "#1f1f1f" : "#fff"} /> : google && (
+        <Image source={require("../../assets/google.png")} accessible={false}
+          testID="google-sign-in-icon" style={{ width: 20, height: 20 }} resizeMode="contain" />
+      )}
+      <Text style={[s.buttonText, google && { color: "#1f1f1f" }]}>{title}</Text>
     </Pressable>
   );
 }

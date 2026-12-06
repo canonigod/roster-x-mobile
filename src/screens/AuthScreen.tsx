@@ -185,7 +185,7 @@ export function AuthScreen() {
         />
         {mode !== "recover" && (
           <Button
-            secondary
+            google
             title="Continue with Google"
             onPress={() => void googleSignIn()}
             disabled={busy}
