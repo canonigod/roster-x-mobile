@@ -42,3 +42,12 @@ Build `1.0.0 (3)` and its App Store Connect upload finished successfully:
 Authentication and Home now use independent panes on expanded displays. iOS 27.1+ uses Expo UI's native ArrangementView to follow the fold. Compact displays retain the stacked layout. The hero image uses its original aspect ratio and contain scaling. Form data survives closing/reopening and rotation in tests.
 
 Checks: 8 domain/Postgres tests, 23 UI tests, TypeScript and iOS export passed; the signed cloud native build also passed. Actual Duo visual/hinge testing remains pending: the local Xcode is 26.4.1, and the attempted remote Duo simulator was rejected because the Expo account plan does not enable Simulators. No subscription was changed. This native dependency requires installing the new TestFlight build, not just reloading the previous binary.
+
+## Rosters and pitch lineups — build 4
+
+Production build `1.0.0 (4)` and its App Store Connect submission both finished successfully:
+
+- [Build](https://expo.dev/accounts/canonigod/projects/roster-x-mobile/builds/5a338366-fea2-4360-9e19-e6cff0d73d41)
+- [Upload](https://expo.dev/accounts/canonigod/projects/roster-x-mobile/submissions/afa8dc65-be22-4c0b-934e-24904be4ea2c)
+
+Includes Teams/Players management, up to five owned rosters, unassigned player pool, roster/player match selection, native iOS date calendar, saved-match Home/delete/24-hour expiry, and colored-circle pitch lineups with manual/automatic positions. Checks: 14 domain/Postgres tests, 31 UI tests, typecheck and iOS export; web companion has 150 passing tests plus lint/build. Hosted Supabase migration and rollback-only smoke checks passed. Apple processing is separate from upload success; App Review and public-release prerequisites above still apply. Device visual validation remains pending.
