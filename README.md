@@ -65,3 +65,11 @@ The app permits rotation and adapts to the available window width, including cha
 Before release, test a development build in Xcode 27.1 Device Hub on iPhone Duo: folded, open, partially open, both orientations, and both Split View windows. Check left/right rail safe areas, large accessibility text, keyboard scrolling, and retained player selections/form entries through each resize. Share a lineup from compact and expanded layouts and inspect the entire PNG. Also repeat the core flows on a standard iPhone.
 
 The local Mac currently has Xcode 26.4.1 and iOS 26.4 simulators, so Duo hardware/pose behavior has not been verified locally. See [Expo’s Duo guide](https://expo.dev/blog/supporting-iphone-duo) for the required toolchain and device checks.
+
+## Teams, players and match lineups
+
+A team is a reusable **roster**, not one match side. For example, create CPF and add its 20 players; when creating a match, choose CPF and split the available players into Red and Blue. Each account can create up to five rosters. Unassigned players appear in the selection pool for every roster.
+
+Match setup uses a native iOS calendar. Choose each player's match position or leave Auto selected. A saved match replaces Home's generator content and has Details and Lineup views, an image share button, and a delete action. The pitch shows team-colored circles and names without player photos. Matches expire 24 hours after kickoff and are removed when the app checks storage, including on resume. Saved matches remain isolated by account and local to each device.
+
+See [implementation and database verification](docs/rosters-match-plan.md).

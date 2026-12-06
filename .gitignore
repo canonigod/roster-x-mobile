@@ -42,3 +42,6 @@ yarn-error.*
 
 # Remote simulator controller credentials
 .env.eas-simulator
+
+# Supabase CLI local cache
+/supabase/.temp/

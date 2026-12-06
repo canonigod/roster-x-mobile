@@ -7,7 +7,7 @@ import type { RootStack } from "../lib/navigation";
 import type { Match, MatchDetails, Player } from "../lib/match";
 import { prepareMatch, teamDefaults, validateMatchDetails } from "../lib/match";
 import { saveMatch } from "../lib/savedMatch";
-import { getRoster, getPlayers } from "../lib/data";
+import { getRosters, getAllPlayers, type Roster } from "../lib/data";
 import { useAuth } from "../lib/auth";
 import {
   AdaptiveGrid,
@@ -20,6 +20,7 @@ import {
   message,
 } from "../components/ui";
 import { MatchResult } from "../components/MatchResult";
+import { GameDatePicker } from "../components/GameDatePicker";
 import { roles } from "./PlayerScreen";
 const formats = ["5v5", "7v7", "9v9", "11v11", "Pickup"];
 const steps = ["Game details", "Team setup", "Add players", "Review teams"];
@@ -27,10 +28,11 @@ export function CreateGameScreen({
   navigation,
 }: NativeStackScreenProps<RootStack, "CreateGame">) {
   const { user } = useAuth();
+  const today = new Date();
   const [step, setStep] = useState(0),
     [count, setCount] = useState("2"),
     [details, setDetails] = useState<MatchDetails>({
-      gameDate: "",
+      gameDate: `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`,
       gameLocation: "",
       gameTime: "",
       arrivalTime: "",
@@ -38,6 +40,7 @@ export function CreateGameScreen({
       playerFee: "",
       gameNotes: "",
     });
+  const [rosters,setRosters]=useState<Roster[]>([]),[selectedRoster,setSelectedRoster]=useState("");
   const [teamDetails, setTeamDetails] = useState(
     teamDefaults.map((t) => ({ ...t })),
   ),
@@ -55,9 +58,8 @@ export function CreateGameScreen({
     setRosterError("");
     void (async () => {
       try {
-        const roster = await getRoster(user!.id, user!.email);
-        const members = roster ? await getPlayers(roster.id) : [];
-        if (active) setRegulars(members);
+        const [rosters,members] = await Promise.all([getRosters(user!.id,user!.email),getAllPlayers(user!.id)]);
+        if (active) {setRegulars(members);setRosters(rosters);}
       } catch (e) {
         if (active)
           setRosterError(
@@ -126,7 +128,7 @@ export function CreateGameScreen({
   function generate() {
     setError("");
     try {
-      setGame(prepareMatch(details, players, Number(count), teamDetails));
+      setGame({ ...prepareMatch(details, players, Number(count), teamDetails), rosterId: selectedRoster || null, rosterName: rosters.find(team => team.id === selectedRoster)?.name || "Unassigned pool" });
       setStep(3);
     } catch (e) {
       setError(message(e));
@@ -174,13 +176,7 @@ export function CreateGameScreen({
             onChangeText={setCount}
             keyboardType="number-pad"
           />
-          <Field
-            label="Date of the game (YYYY-MM-DD)"
-            value={details.gameDate}
-            onChangeText={(v) => update("gameDate", v)}
-            placeholder="2026-12-05"
-            keyboardType="numbers-and-punctuation"
-          />
+          <GameDatePicker value={details.gameDate} onChange={v=>update("gameDate",v)}/>
           <Field
             label="Location of the game"
             value={details.gameLocation}
@@ -294,7 +290,9 @@ export function CreateGameScreen({
               />
             </>
           )}
-          {regulars.map((player) => {
+          <Choices label="Roster for this match" value={selectedRoster} options={[{label:"Global pool only",value:""},...rosters.map(t=>({label:t.name,value:t.id}))]} onChange={id=>{setSelectedRoster(id);setPlayers(previous=>previous.filter(p=>!p.teamId || p.teamId===id));}} />
+          <Text style={s.muted}>Unassigned global players are offered with every roster.</Text>
+          {regulars.filter(p=>!p.teamId || p.teamId===selectedRoster).map((player) => {
             const selected = players.some((p) => p.id === player.id);
             return (
               <Pressable
@@ -349,6 +347,7 @@ export function CreateGameScreen({
                 }
                 keyboardType="decimal-pad"
               />
+              <Choices label={`Match position for ${player.name || "new player"}`} value={player.matchPosition || ""} options={[{label:"Auto",value:""},...['GK','DEF','MID','FWD'].map(value=>({label:value,value}))]} onChange={matchPosition=>changePlayer(player.id,{matchPosition:matchPosition || undefined})}/>
               <Choices
                 label={`Availability for ${player.name || "new player"}`}
                 value={player.availabilityStatus || "in"}

@@ -1,8 +1,12 @@
+import { assignPositions } from "./lineup.ts";
+
 export type Player = {
   id: string;
   name: string;
   rating: number;
   role: string;
+  matchPosition?: string;
+  teamId?: string | null;
   availabilityStatus?: "in" | "late" | "out";
   email?: string;
   phoneNumber?: string;
@@ -21,6 +25,8 @@ export type MatchDetails = {
   gameNotes: string;
 };
 export type Match = MatchDetails & {
+  rosterId?: string | null;
+  rosterName?: string;
   teams: Team[];
   players: Player[];
   numTeams: number;
@@ -52,6 +58,8 @@ export function validateMatchDetails(
     throw new Error("Enter a valid date in YYYY-MM-DD format.");
   if (!details.gameLocation.trim() || !details.gameTime.trim())
     throw new Error("Enter the location and time.");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(details.gameTime))
+    throw new Error("Enter a valid time in HH:mm format.");
   if (
     details.playerFee.trim() &&
     (!Number.isFinite(Number(details.playerFee)) ||
@@ -126,7 +134,7 @@ export function generateMatch(
       }
     if (!improved) break;
   }
-  return teams.map(({ name, color, players }) => ({ name, color, players }));
+  return teams.map(({ name, color, players }) => ({ name, color, players: assignPositions(players) }));
 }
 export function prepareMatch(
   details: MatchDetails,

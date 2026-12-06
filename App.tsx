@@ -11,6 +11,7 @@ import { configured } from "./src/lib/supabase";
 import type { RootStack } from "./src/lib/navigation";
 import { AuthScreen, ResetPasswordScreen } from "./src/screens/AuthScreen";
 import { HomeScreen } from "./src/screens/HomeScreen";
+import { TeamsScreen } from "./src/screens/TeamsScreen";
 import { RosterScreen } from "./src/screens/RosterScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { PlayerScreen } from "./src/screens/PlayerScreen";
@@ -26,6 +27,7 @@ function Main() {
       <NativeTabs.Navigator screenOptions={{ tabBarActiveTintColor: colors.accentInk }}>
         <NativeTabs.Screen name="Home" component={HomeScreen}
           options={{ tabBarIcon: { type: "sfSymbol", name: "house" } }} />
+        <NativeTabs.Screen name="Teams" component={TeamsScreen} options={{ tabBarIcon: { type: "sfSymbol", name: "shield" } }} />
         <NativeTabs.Screen name="Players" component={RosterScreen}
           options={{ tabBarIcon: { type: "sfSymbol", name: "person.3" } }} />
         <NativeTabs.Screen name="Profile" component={ProfileScreen}
@@ -49,6 +51,7 @@ function Main() {
       }}
     >
       <Tabs.Screen name="Home" component={HomeScreen} />
+      <Tabs.Screen name="Teams" component={TeamsScreen} />
       <Tabs.Screen name="Players" component={RosterScreen} />
       <Tabs.Screen name="Profile" component={ProfileScreen} />
     </Tabs.Navigator>

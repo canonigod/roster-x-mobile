@@ -3,8 +3,9 @@ import { Text, View } from "react-native";
 import { captureRef, releaseCapture } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import type { Match } from "../lib/match";
+import { getLineup } from "../lib/lineup";
 import { shareLines } from "../lib/match";
-import { AdaptiveGrid, Brand, Button, ErrorMessage, s, message } from "./ui";
+import { AdaptiveGrid, Brand, Choices, Button, ErrorMessage, s, message } from "./ui";
 export function MatchResult({
   game,
   onSave,
@@ -14,6 +15,7 @@ export function MatchResult({
   onSave?: () => Promise<void>;
   onBack?: () => void;
 }) {
+  const [tab,setTab]=useState("details");
   const image = useRef<React.ComponentRef<typeof View>>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -59,6 +61,7 @@ export function MatchResult({
   return (
     <View style={{ gap: 20 }}>
       <ErrorMessage error={error} />
+      <Choices label="Match view" value={tab} options={[{label:"Details",value:"details"},{label:"Lineup",value:"lineup"}]} onChange={setTab}/>
       <View
         testID="lineup-image"
         ref={image}
@@ -76,6 +79,10 @@ export function MatchResult({
         <Brand />
         <Text style={s.eyebrow}>FAIR TEAMS. MORE PLAY.</Text>
         <Text style={s.h1}>Match Details</Text>
+        {game.rosterName && <Text style={s.muted}>Roster: {game.rosterName}</Text>}
+        <View style={[s.row,{justifyContent:"center",paddingVertical:20,borderRadius:20,backgroundColor:"#2c1c1c"}]}>
+          {game.teams.map((team,i)=><React.Fragment key={i}>{i>0&&<Text style={s.eyebrow}>VS</Text>}<View style={{alignItems:"center",gap:8,maxWidth:150}}><View style={{width:44,height:44,borderRadius:22,backgroundColor:team.color,borderWidth:2,borderColor:"#ffffff88"}}/><Text style={[s.h2,{textAlign:"center"}]}>{team.name}</Text></View></React.Fragment>)}
+        </View>
         {shareLines({ ...game, teams: [] }).map((line, i) => (
           <Text key={i} style={i === 0 ? s.h2 : s.body}>
             {line}
@@ -97,7 +104,7 @@ export function MatchResult({
                 />
                 <Text style={[s.h2, { flex: 1 }]}>Team {team.name}</Text>
               </View>
-              {team.players.map((player, j) => (
+              {tab === "lineup" ? <PitchLineup team={team} /> : team.players.map((player, j) => (
                 <View
                   key={j}
                   style={[
@@ -112,7 +119,7 @@ export function MatchResult({
                 >
                   <Text style={[s.body, { flex: 1 }]}>{player.name}</Text>
                   <Text style={[s.muted, { flex: 1, textAlign: "right" }]}>
-                    {player.role || "player"}
+                    {player.matchPosition || player.role || "player"}
                     {player.availabilityStatus === "late" ? " · Late" : ""}
                   </Text>
                 </View>
@@ -143,6 +150,34 @@ export function MatchResult({
           onPress={onBack}
         />
       )}
+    </View>
+  );
+}
+
+function PitchLineup({ team }: { team: Match["teams"][number] }) {
+  const markerInk = ["#ffff00", "#ffffff", "#ffa500", "#00ffff", "#808080", "#ff0000"]
+    .includes(team.color.toLowerCase()) ? "#101112" : "#fff";
+  return (
+    <View accessibilityLabel={`${team.name} pitch lineup`} style={{
+      height: 460, backgroundColor: "#173b2a", borderRadius: 16,
+      borderWidth: 2, borderColor: "#a5c5a8", position: "relative", marginVertical: 12,
+    }}>
+      <View style={{ position: "absolute", top: "50%", width: "100%", height: 1, backgroundColor: "#a5c5a8" }} />
+      <View style={{ position: "absolute", top: "40%", left: "35%", width: "30%", height: "20%", borderRadius: 100, borderWidth: 1, borderColor: "#a5c5a8" }} />
+      {getLineup(team.players).map(({ player, position, x, y }) => (
+        <View key={player.id} style={{
+          position: "absolute", left: `${x}%`, top: `${y}%`, width: "14%",
+          transform: [{ translateX: "-50%" }], marginTop: -24, alignItems: "center", gap: 3,
+        }}>
+          <View style={{
+            width: 32, height: 32, borderRadius: 16, backgroundColor: team.color,
+            borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center",
+          }}>
+            <Text style={{ color: markerInk, fontSize: 10, fontWeight: "800" }}>{position}</Text>
+          </View>
+          <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700", textAlign: "center", backgroundColor: "#173b2a" }}>{player.name}</Text>
+        </View>
+      ))}
     </View>
   );
 }

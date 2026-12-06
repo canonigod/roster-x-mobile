@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, Image, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStack } from "../lib/navigation";
 import type { Player } from "../lib/match";
 import { validatePlayer } from "../lib/match";
-import { savePlayer, deletePlayer, uploadPhoto } from "../lib/data";
+import { getRosters, type Roster, savePlayer, deletePlayer, uploadPhoto } from "../lib/data";
 import { choosePhoto } from "../lib/photos";
 import { useAuth } from "../lib/auth";
 import {
@@ -34,6 +34,8 @@ export function PlayerScreen({
 }: NativeStackScreenProps<RootStack, "Player">) {
   const { teamId, player } = route.params,
     { user } = useAuth();
+  const [rosters,setRosters]=useState<Roster[]>([]), [assignedTeam,setAssignedTeam]=useState<string|null>(teamId);
+  useEffect(()=>{void getRosters(user!.id,user!.email).then(setRosters).catch(e=>setError(message(e)));},[user!.id]);
   const [form, setForm] = useState<Player>(
     player || {
       id: "",
@@ -67,7 +69,7 @@ export function PlayerScreen({
       const record = { ...form, rating: Number(rating) };
       validatePlayer(record);
       const path = photo ? await uploadPhoto(user!.id, photo) : undefined;
-      await savePlayer(teamId, record, path);
+      await savePlayer(assignedTeam, record, path);
       navigation.goBack();
     } catch (e) {
       setError(message(e));
@@ -89,7 +91,7 @@ export function PlayerScreen({
   }
   return (
     <Page>
-      <Text style={s.h1}>{player ? "Edit player" : "Add team member"}</Text>
+      <Text style={s.h1}>{player ? "Edit player" : "Add player"}</Text>
       <ErrorMessage error={error} />
       <View
         style={{ gap: 16, opacity: busy ? 0.6 : 1 }}
@@ -118,6 +120,7 @@ export function PlayerScreen({
           keyboardType="email-address"
           autoCapitalize="none"
         />
+        <Choices label="Roster" value={assignedTeam || ""} options={[{label:"Global pool (unassigned)",value:""},...rosters.map(t=>({label:t.name,value:t.id}))]} onChange={value=>setAssignedTeam(value || null)} />
         <Choices
           label="Role"
           value={form.role}

@@ -25,6 +25,7 @@ test("database policies isolate accounts and allow only invited co-owners to man
         "utf8",
       ),
     );
+    await db.exec(await readFile(new URL("../supabase/migrations/20261206034202_multiple_rosters_unassigned_players.sql", import.meta.url), "utf8"));
     await db.exec("set role authenticated");
     async function identity(id: string, email: string) {
       await db.query(
@@ -36,6 +37,8 @@ test("database policies isolate accounts and allow only invited co-owners to man
       other = "22222222-2222-2222-2222-222222222222",
       invitee = "33333333-3333-3333-3333-333333333333";
     await identity(owner, "owner@test");
+    const freePlayer = (await db.query<{id: string}>("insert into members(name,rating) values ('Free agent',6) returning id")).rows[0].id;
+    for (let i=0; i<4; i++) await db.query("insert into teams(owner_id,name,owner_emails) values ($1,$2,array['owner@test'])",[owner,`Roster ${i}`]);
     const team = (
       await db.query<{ id: string }>(
         "insert into teams(owner_id,name,owner_emails) values ($1,'Regulars',array['owner@test','invited@test']) returning id",
@@ -59,6 +62,11 @@ test("database policies isolate accounts and allow only invited co-owners to man
       `${owner}/photo.jpg`,
       member,
     ]);
+    await assert.rejects(db.query("insert into teams(owner_id,name,owner_emails) values ($1,'Sixth',array['owner@test'])",[owner]), /up to five/);
+    await db.query("update members set team_id=$1 where id=$2",[team,freePlayer]);
+    await db.query("update members set team_id=null where id=$1",[freePlayer]);
+    await db.query("delete from members where id=$1",[freePlayer]);
+    await db.query("delete from teams where owner_id=$1 and id<>$2",[owner,team]);
     await identity(other, "other@test");
     assert.equal((await db.query("select * from teams")).rows.length, 0);
     assert.equal((await db.query("select * from members")).rows.length, 0);
@@ -101,6 +109,14 @@ test("database policies isolate accounts and allow only invited co-owners to man
       ),
       /own uploaded image/,
     );
+    const privatePlayer=(await db.query<{id:string}>("insert into members(name,rating) values ('Unassigned private',5) returning id")).rows[0].id;
+    await assert.rejects(db.query("update members set owner_id=$1 where id=$2",[owner,privatePlayer]), /ownership cannot be changed/);
+    await assert.rejects(db.query("update members set team_id=$1 where id=$2",[team,privatePlayer]), /row-level security/);
+    await db.query("update members set team_id=$1 where id=$2",[attackerTeam,privatePlayer]);
+    await db.query("delete from teams where id=$1",[attackerTeam]);
+    assert.equal((await db.query<{team_id:string|null}>("select team_id from members where id=$1",[privatePlayer])).rows[0].team_id,null);
+    await identity(owner, "owner@test");
+    assert.equal((await db.query("select * from members")).rows.length,1);
     await identity(invitee, "invited@test");
     assert.equal((await db.query("select * from teams")).rows.length, 1);
     assert.equal((await db.query("select * from members")).rows.length, 1);
@@ -126,6 +142,15 @@ test("database policies isolate accounts and allow only invited co-owners to man
       ).rows.length,
       0,
     );
+    const collaboratorPlayer=(await db.query<{id:string}>("insert into members(team_id,name,rating) values ($1,'Invited creation',6) returning id",[team])).rows[0].id;
+    const detached=(await db.query<{owner_id:string}>("update members set team_id=null where id=$1 returning owner_id",[member])).rows[0];
+    assert.equal(detached.owner_id,invitee);
+    await identity(owner,"owner@test");
+    await db.query("update teams set owner_emails=array['owner@test'] where id=$1",[team]);
+    await identity(invitee,"invited@test");
+    assert.equal((await db.query("select id from members where id=$1",[collaboratorPlayer])).rows.length,0);
+    assert.equal((await db.query("delete from members where id=$1 returning id",[collaboratorPlayer])).rows.length,0);
+    assert.equal((await db.query("select id from members where id=$1",[member])).rows.length,1);
     await db.exec("reset role; set role anon");
     await assert.rejects(
       db.query("select * from members"),

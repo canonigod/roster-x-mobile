@@ -108,3 +108,11 @@ test("unavailable image sharing keeps the lineup visible and explains the issue"
   expect(screen.getByText("Álex")).toBeTruthy();
   expect(captureRef).not.toHaveBeenCalled();
 });
+
+test("lineup tab uses named colored pitch markers without photos or ratings", async()=>{
+ await render(<MatchResult game={game}/>);
+ await fireEvent.press(screen.getByRole("radio",{name:"Match view: Lineup"}));
+ expect(screen.getByLabelText("Red pitch lineup")).toBeTruthy();
+ expect(screen.getByText("Álex")).toBeTruthy();
+ expect(screen.queryByText(/9\.8|secret@test|555-1234/)).toBeNull();
+});

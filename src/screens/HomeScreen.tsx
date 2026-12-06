@@ -1,29 +1,46 @@
 import React, { useCallback, useState } from "react";
-import { Image, Text, View, useWindowDimensions } from "react-native";
+import { AppState, Image, Text, View, useWindowDimensions } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { AppNavigation } from "../lib/navigation";
 import type { Match } from "../lib/match";
-import { loadMatch } from "../lib/savedMatch";
+import { loadMatch, deleteMatch, isMatchExpired } from "../lib/savedMatch";
 import { useAuth } from "../lib/auth";
 import { TwoPanePage } from "../components/TwoPanePage";
-import { AdaptiveGrid, Brand, Button, s } from "../components/ui";
+import { MatchResult } from "../components/MatchResult";
+import { AdaptiveGrid, Brand, Busy, Button, Page, ErrorMessage, message, s } from "../components/ui";
 export function HomeScreen() {
   const { width } = useWindowDimensions();
   const navigation = useNavigation<AppNavigation>(),
     { user } = useAuth();
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(true);
   const [saved, setSaved] = useState<Match | null>(null);
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void loadMatch(AsyncStorage, user!.id).then((game) => {
-        if (active) setSaved(game);
-      });
+      let currentMatch: Match | null = null;
+      setLoading(true);
+      const refresh = () => {
+        void loadMatch(AsyncStorage, user!.id).then(game => {
+          currentMatch = game;
+          if (active) { setSaved(game); setLoading(false); }
+        }).catch(e => {
+          if (active) { setError(message(e)); setLoading(false); }
+        });
+      };
+      refresh();
+      const listener=AppState.addEventListener("change",state=>{if(state==="active")refresh();});
+      const timer=setInterval(()=>{if(currentMatch && isMatchExpired(currentMatch))refresh();},1000);
       return () => {
+        clearInterval(timer);
+        listener.remove();
         active = false;
       };
     }, [user!.id]),
   );
+  if(loading) return <Busy/>;
+  if(saved) return <Page><ErrorMessage error={error}/><MatchResult game={saved}/><Button title="Delete saved match" secondary onPress={()=>{void deleteMatch(AsyncStorage,user!.id).then(()=>setSaved(null)).catch(e=>setError(message(e)));}}/></Page>;
   return (
     <TwoPanePage primary={<>
       <Brand />
@@ -49,19 +66,6 @@ export function HomeScreen() {
       </View>
     </>} secondary={<View style={{ gap: 20 }}>
       <Text style={s.h2}>Your team generator</Text>
-      {saved && (
-        <View style={s.card}>
-          <Text style={s.eyebrow}>YOUR SAVED TEAMS</Text>
-          <Text style={s.h2}>{saved.gameLocation}</Text>
-          <Text style={s.muted}>
-            {saved.gameDate} · {saved.gameTime}
-          </Text>
-          <Button
-            title="View and share lineup"
-            onPress={() => navigation.navigate("Match", { match: saved })}
-          />
-        </View>
-      )}
       <AdaptiveGrid>
         {[
           [
