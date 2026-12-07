@@ -84,7 +84,7 @@ test('the same saved roster can supply both championship sides without duplicate
  const members:any[]=[];for(let i=0;i<12;i++)members.push((await db.query("insert into public.members(name,rating,role,team_id,owner_id) values($1,5,'player',$2,$3) returning id",[`Player ${i}`,roster.id,organizer])).rows[0]);
  const teams=['Red','Blue'].map((name,i)=>({name,roster_id:roster.id,confirmed:true,players:members.slice(i*6,i*6+6).map(p=>({member_id:p.id}))}));
  let s:any=(await db.query('select public.championship_create($1::jsonb) state',[JSON.stringify({name:'CPF Championship',format:'single_final',settings:{team_size:6},teams})])).rows[0].state;
- assert.equal(s.teams.length,2);assert.equal(s.players.length,12);assert.equal(new Set(s.players.map((p:any)=>p.member_id)).size,12);s=await command(db,s.championship.id,'publish');assert.equal(s.matches.length,1);assert.notEqual(s.matches[0].home_team_id,s.matches[0].away_team_id);
+ assert.equal(s.teams.length,2);assert.equal(s.players.length,12);assert.equal(new Set(s.players.map((p:any)=>p.member_id)).size,12);s=await command(db,s.championship.id,'publish');assert.equal(s.matches.length,1);assert.notEqual(s.matches[0].home_team_id,s.matches[0].away_team_id);await command(db,s.championship.id,'delete_championship',{confirm:true});assert.equal((await db.query('select count(*)::int n from public.members where team_id=$1',[roster.id])).rows[0].n,12);assert.equal((await db.query('select count(*)::int n from public.teams where id=$1',[roster.id])).rows[0].n,1);
  }finally{await db.close();}
 });
 test('only organizer can permanently delete a championship, preserving base rosters and players and allowing safe retries',async()=>{
