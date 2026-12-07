@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { usePreventRemove } from "@react-navigation/native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStack } from "../lib/navigation";
 import type { Match, MatchDetails, Player } from "../lib/match";
 import { prepareMatch, teamDefaults, validateMatchDetails } from "../lib/match";
-import { saveMatch } from "../lib/savedMatch";
+import { saveCloudMatch } from "../lib/cloudMatch";
 import { getRosters, getAllPlayers, type Roster } from "../lib/data";
 import { useAuth } from "../lib/auth";
 import {
@@ -79,7 +79,7 @@ export function CreateGameScreen({
     ({ data }) => {
       Alert.alert(
         "Discard this game?",
-        "Your previously saved match will stay on this device.",
+        "Your previously saved match will stay in your account.",
         [
           { text: "Keep editing", style: "cancel" },
           {
@@ -136,8 +136,7 @@ export function CreateGameScreen({
     }
   }
   async function save() {
-    await saveMatch(AsyncStorage, user!.id, game!);
-    setSaved(true);
+    try { await saveCloudMatch(user!.id, game!); setSaved(true); } catch(e) { setError(message(e)); }
   }
   useEffect(() => {
     if (saved) navigation.popToTop();

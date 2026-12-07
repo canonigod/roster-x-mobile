@@ -38,3 +38,7 @@ test("home waits for storage before displaying the generator",async()=>{
  expect(screen.getByText("Match Details")).toBeTruthy();
  expect(screen.queryByText("Generate teams →")).toBeNull();
 });
+jest.mock('../src/lib/cloudMatch',()=>{
+ const local=jest.requireActual('../src/lib/savedMatch');const module=require('@react-native-async-storage/async-storage');const storage=module.default||module;
+ return {loadCloudMatch:(id:string)=>local.loadMatch(storage,id),deleteCloudMatch:(id:string)=>local.deleteMatch(storage,id)};
+});

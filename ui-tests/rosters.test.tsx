@@ -55,3 +55,4 @@ test("editing a player can move them into the global pool",async()=>{
  await waitFor(()=>expect(savePlayer).toHaveBeenCalledWith(null,expect.objectContaining({id:"one"}),undefined));
  expect(mockGoBack).toHaveBeenCalled();
 });
+jest.mock('../src/lib/cloudMatch',()=>({saveCloudMatch:jest.fn()}));

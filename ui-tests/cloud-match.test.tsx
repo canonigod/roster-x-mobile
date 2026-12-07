@@ -1,0 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {loadCloudMatch,saveCloudMatch,deleteCloudMatch} from '../src/lib/cloudMatch';
+import {supabase} from '../src/lib/supabase';
+jest.mock('@react-native-async-storage/async-storage',()=>require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+jest.mock('../src/lib/supabase',()=>({supabase:{from:jest.fn()}}));
+const match:any={gameDate:'2099-01-01',gameTime:'18:00',gameLocation:'Pitch',players:[],teams:[]};let query:any;
+beforeEach(async()=>{await AsyncStorage.clear();query={upsert:jest.fn().mockResolvedValue({error:null}),select:jest.fn().mockReturnThis(),eq:jest.fn().mockReturnThis(),maybeSingle:jest.fn().mockResolvedValue({data:null,error:null})};jest.mocked(supabase.from).mockReturnValue(query);});
+test('mobile saves to the same table and owner key used by web',async()=>{await saveCloudMatch('owner',match);expect(supabase.from).toHaveBeenCalledWith('pickup_matches');expect(query.upsert).toHaveBeenCalledWith(expect.objectContaining({owner_id:'owner',match,expires_at:expect.any(String)}));});
+test('a web-created match loads without device storage',async()=>{query.maybeSingle.mockResolvedValue({data:{match,expires_at:'2099-01-03T00:00:00Z'},error:null});expect(await loadCloudMatch('owner')).toEqual(match);});
+test('imports old device save without overwriting the cloud or resurrecting a deleted match',async()=>{await AsyncStorage.setItem('savedGame:owner',JSON.stringify(match));expect(await loadCloudMatch('owner')).toBeNull();expect(query.upsert).toHaveBeenCalledWith(expect.objectContaining({match}),{onConflict:'owner_id',ignoreDuplicates:true});expect(await AsyncStorage.getItem('savedGame:owner')).toBeNull();});
+test('failed cloud save retains old device data; delete uses a tombstone',async()=>{await AsyncStorage.setItem('savedGame:owner',JSON.stringify(match));query.upsert.mockResolvedValueOnce({error:new Error('offline')});await expect(saveCloudMatch('owner',match)).rejects.toThrow('offline');expect(await AsyncStorage.getItem('savedGame:owner')).not.toBeNull();await deleteCloudMatch('owner');expect(query.upsert).toHaveBeenLastCalledWith(expect.objectContaining({match:null,owner_id:'owner'}));});

@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from "react";
 import { AppState, Image, Text, View, useWindowDimensions } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadCloudMatch, deleteCloudMatch } from "../lib/cloudMatch";
 import type { AppNavigation } from "../lib/navigation";
 import type { Match } from "../lib/match";
-import { loadMatch, deleteMatch, isMatchExpired } from "../lib/savedMatch";
+
 import { useAuth } from "../lib/auth";
 import { TwoPanePage } from "../components/TwoPanePage";
 import { MatchResult } from "../components/MatchResult";
@@ -19,11 +19,11 @@ export function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      let currentMatch: Match | null = null;
+
       setLoading(true);
       const refresh = () => {
-        void loadMatch(AsyncStorage, user!.id).then(game => {
-          currentMatch = game;
+        void loadCloudMatch(user!.id).then(game => {
+
           if (active) { setSaved(game); setLoading(false); }
         }).catch(e => {
           if (active) { setError(message(e)); setLoading(false); }
@@ -31,7 +31,7 @@ export function HomeScreen() {
       };
       refresh();
       const listener=AppState.addEventListener("change",state=>{if(state==="active")refresh();});
-      const timer=setInterval(()=>{if(currentMatch && isMatchExpired(currentMatch))refresh();},1000);
+      const timer=setInterval(()=>{refresh();},15000);
       return () => {
         clearInterval(timer);
         listener.remove();
@@ -40,7 +40,7 @@ export function HomeScreen() {
     }, [user!.id]),
   );
   if(loading) return <Busy/>;
-  if(saved) return <Page><ErrorMessage error={error}/><MatchResult game={saved}/><Button title="Delete saved match" secondary onPress={()=>{void deleteMatch(AsyncStorage,user!.id).then(()=>setSaved(null)).catch(e=>setError(message(e)));}}/></Page>;
+  if(saved) return <Page><ErrorMessage error={error}/><MatchResult game={saved}/><Button title="Delete saved match" secondary onPress={()=>{void deleteCloudMatch(user!.id).then(()=>setSaved(null)).catch(e=>setError(message(e)));}}/></Page>;
   return (
     <TwoPanePage primary={<>
       <Brand />
