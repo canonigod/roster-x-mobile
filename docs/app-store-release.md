@@ -65,3 +65,7 @@ The championship production build was queued as `ffcad797-62db-4b13-8ae3-20be403
 ## Pickup match sync build 7
 
 Build `ddcbfab2-5309-4669-82eb-928674513e5a` is queued with automatic App Store Connect submission `2620198a-4e54-4ffd-bd14-182691537065`. This update moves pickup saves to shared Supabase storage and imports account-scoped device saves on opening Home. See `pickup-match-sync.md`.
+
+## Simplified championship setup — build 8
+
+Build `692897e3-5414-4492-835e-cb8aaa53e721` is queued with automatic App Store Connect submission `b376de66-81f1-4e6e-af21-fc4857b5cdf0`. Users can auto-create two balanced championship sides from a saved player roster, or open manual team selection. Automatic setup reuses the pickup rating-balancing algorithm, preserves roster membership, gives each player one championship side, and skips to review. One 12-player roster creates Red and Blue with six players each. Existing full setup remains available for edits and advanced settings. Web source `86592d7`; mobile source `3edbeff`. No new database schema is required. Tests cover actual shared-roster creation/publish, balanced player allocation and both entry paths. Physical-device UI verification remains outstanding.
