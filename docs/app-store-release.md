@@ -61,3 +61,7 @@ Build `c0ea44f1-8ee5-4817-9458-87008b873beb` and submission `953afc69-5c19-4ed6-
 ## Championships build 6
 
 The championship production build was queued as `ffcad797-62db-4b13-8ae3-20be403fe8a0` (version 1.0.0, build 6), with automatic App Store Connect submission `0a5222f3-4411-416a-92c5-aa25d69727e1`. This entry records scheduling, not Apple processing completion or public App Store approval. Source feature commit: `7f4075a`.
+
+## Pickup match sync build 7
+
+Build `ddcbfab2-5309-4669-82eb-928674513e5a` is queued with automatic App Store Connect submission `2620198a-4e54-4ffd-bd14-182691537065`. This update moves pickup saves to shared Supabase storage and imports account-scoped device saves on opening Home. See `pickup-match-sync.md`.
