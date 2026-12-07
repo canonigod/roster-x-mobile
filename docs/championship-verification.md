@@ -47,3 +47,5 @@ Browser inspection was attempted but no connected browser was available. No phys
 Web changes stay on the existing feature branch/preview until merged. The App Store listing and public review requirements described in `app-store-release.md` remain separate from TestFlight build uploads.
 
 Independent review fixes are regression-tested: definitive rejected mobile commands can be corrected without becoming stuck pending; ambiguous group qualification invalidates unplayed bracket slots and refuses unsafe corrections after knockout play begins; series games must start in order and teams cannot have simultaneous live fixtures.
+
+Web preview deployment `724faaf` reached READY: https://roster-76yw8xi21-davids-projects-d8a521b5.vercel.app/championships . Mobile signed build 6 is queued with automatic App Store Connect submission; see release notes for IDs.

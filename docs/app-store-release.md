@@ -56,3 +56,8 @@ Includes Teams/Players management, up to five owned rosters, unassigned player p
 ## Usability fixes build 5
 
 Build `c0ea44f1-8ee5-4817-9458-87008b873beb` and submission `953afc69-5c19-4ed6-8697-c8dcb5570519` finished successfully. This uploaded the team management, calendar/time and lineup readability/goalkeeper fixes to App Store Connect. Public App Review is separate.
+
+
+## Championships build 6
+
+The championship production build was queued as `ffcad797-62db-4b13-8ae3-20be403fe8a0` (version 1.0.0, build 6), with automatic App Store Connect submission `0a5222f3-4411-416a-92c5-aa25d69727e1`. This entry records scheduling, not Apple processing completion or public App Store approval. Source feature commit: `7f4075a`.
