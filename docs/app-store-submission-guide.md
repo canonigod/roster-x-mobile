@@ -11,7 +11,7 @@ The following state was verified in the implementation/configuration work for th
 - Production pages: [Privacy](https://roster-x.vercel.app/privacy), [Support](https://roster-x.vercel.app/support), [Terms](https://roster-x.vercel.app/terms). Recheck anonymously from a phone after the final deployment.
 - Original artwork replaced the previous footballer hero. Keep rights records for remaining logos, fonts, and supplied images; new screenshots are still pending.
 - Native and web Apple login code is implemented; Apple capability and Supabase provider are enabled with nonce validation enforced. Native identifier: `com.canonigod.rosterx`; web Services ID: `com.canonigod.rosterx.web`. Server Apple secrets are configured. The web OAuth secret expires **June 5, 2027**: rotate it before then and verify the new secret in production.
-- Account deletion and safety SQL migrations are applied. Reporting, organizer blocking, and a moderation queue are implemented. Only a trusted server-assigned `rosterx_moderator` role may access the queue. Deletion Edge Function deployment was still in progress at this status update; verify deployment and the complete flow before submission.
+- Account deletion and safety SQL migrations are applied. Reporting, organizer blocking, and a moderation queue are implemented. Only a trusted server-assigned `rosterx_moderator` role may access the queue. Deletion Edge Function is deployed. A live disposable-account check verified authentication/database cleanup and nested image removal; Apple-specific reauthorization and revocation still require a physical-device check.
 
 Remaining checks:
 
@@ -34,7 +34,7 @@ Configuration checklist:
 - [x] Configure the enabled Supabase Apple provider for native `com.canonigod.rosterx` and web `com.canonigod.rosterx.web`, with nonce checks enforced.
 - [ ] Recheck the web callback and native token audience on the signed release; rotate the OAuth secret before June 5, 2027.
 - [x] Configure Apple server secrets. Keep private keys and Supabase service-role credentials server-side; never put them in Expo public environment variables or the app bundle.
-- [ ] Verify the deletion Edge Function deployment completed and uses the configured secrets without logging them.
+- [x] Deletion Edge Function deployed with backend secrets; live non-Apple deletion verified.
 - [ ] Check Supabase email delivery. If you send mail to Apple relay addresses, configure the sender/domain with Apple’s private email relay service. Verify delivery with Hide My Email; do not require a personal email to finish signing up.
 - [ ] Test Google OAuth with the production redirect scheme and allowlist. Do not leave the provider limited to unpublished test users if ordinary users need access.
 
@@ -182,10 +182,20 @@ Keep all backend services live for the entire review. Reviewer credentials must 
 7. Select the processed build for version 1.0.0, resolve all form validation, choose manual release, then submit for review. Save the build number and a private record of completed checks. Submitting is not the same as approval or publication.
 8. Monitor App Review messages. For a rejection, reproduce the exact issue on that build, fix it, retest, upload a new build when necessary, and respond with the concrete change and navigation. After approval, verify the final listing, then manually release when ready.
 
-This status does not certify a new signed build containing these changes, physical-device Apple consent/revocation, completed Edge Function deployment, reviewer credentials, a production moderation exercise, screenshots, new upload, or Apple approval. Record those separately after verification. The repository store.config.json uses the supported EAS localized `supportUrl`/`privacyPolicyUrl` fields and manual release; `/terms` is linked in review notes/public pages rather than invented as an unsupported metadata field.
+Build 11 is signed and finished; Apple entitlement is verified. Deletion Edge is deployed and its non-Apple live cleanup passed. Private reviewer credentials are saved to App Review. Physical-device Apple consent/revocation, a production moderation exercise, final screenshots/upload processing and Apple approval must still be verified. The repository store.config.json uses the supported EAS localized `supportUrl`/`privacyPolicyUrl` fields and manual release; `/terms` is linked in review notes/public pages rather than invented as an unsupported metadata field.
 
 ## Release preparation status
 
 December 7, 2026: both Apple sign-in providers configured; deletion Edge deployed and verified with a disposable account, including nested uploads; Storage writes reject deleted accounts with stale JWTs. The App Store listing is named RosterzX. The unused Expo Go record was renamed RosterzX Legacy Draft. Private reviewer credentials and contact details are saved only in Apple review fields.
 
 Production build 11: `a5424c26-ae53-4bae-810a-842ae8dfc74b`. Upload submission: `73dc4dca-153a-4882-97d8-f7306b0d784c`. A scheduled upload is not an App Review submission or approval. Check processing and select the newest build before review.
+
+Apple age questionnaire saved via the current API: user content, public discovery/social features, shared match locations and frequent competitions are disclosed. The installed EAS metadata client omits newer required `socialMedia`, `socialMediaAgeRestricted`, `sharedLocation` and `datingAndRelationships` fields; a future `eas metadata:push` may fail until its client is updated. Check these answers in App Store Connect; do not blindly replace them with an older export. The app does not use an under-13 social-feature gate and does not claim one.
+
+Build 11 finished successfully. Inspection of both the provisioning profile and signed binary confirms `com.apple.developer.applesignin = [Default]` for `com.canonigod.rosterx`. The web main deployment for commit `bdb57c4` is READY and `/privacy`, `/support`, `/terms` all return HTTP 200 publicly.
+
+App Privacy: an unpublished draft has been prepared in App Store Connect for name, email, phone, account ID, photos, other user content, manually entered contacts, organizer interaction logs, support/safety reports and other operational data, all linked for app functionality and no tracking. Reconcile the draft with actual service retention and provider behavior before publishing; do not select Data Not Collected.
+
+The private App Review phone must not be reused for public support or any public EU trader contact. Public support is info@linkely.io. If Apple requires public trader details, review the requirement and provide appropriate public business contact information separately.
+
+Live backend verification also confirmed unauthenticated deletion is rejected and the deleted disposable account cannot upload a new photo with its old access token. Existing user accounts were not touched. Current checks: 65 native unit tests, 91 native UI tests, 209 web tests, native TypeScript and iOS bundle export, web lint and production build.
