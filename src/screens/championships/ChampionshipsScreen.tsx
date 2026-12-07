@@ -109,6 +109,7 @@ export function ChampionshipsScreen() {
   }
   return (
     <Page>
+      <Button secondary title="Season stats · Golden Ball" onPress={() => nav.navigate("Season")} />
       <Text style={s.h1}>Championships</Text>
       <Text style={s.muted}>Your next title starts here.</Text>
       <ErrorMessage error={error} />

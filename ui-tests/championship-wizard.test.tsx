@@ -215,3 +215,13 @@ test('manual path creates two actual editable sides instead of only a planned co
  await fireEvent.press(await screen.findByRole('button',{name:'Choose teams manually'}));
  expect(screen.getByText(/2 of 2 planned teams/)).toBeTruthy();
 });
+
+test("manual championship publishes without a typed name and follows edited team names", async () => {
+  await render(<ChampionshipWizard />);
+  await fireEvent.press(screen.getByRole("button", { name: "Choose teams manually" }));
+  await fireEvent.changeText(screen.getAllByLabelText("Team name (required)")[0], "Falcons");
+  await review();
+  expect(screen.getByText("Falcons vs Blue Championship")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Publish championship" }));
+  await waitFor(() => expect(supabase.rpc).toHaveBeenCalledWith("championship_create", expect.objectContaining({ p_payload: expect.objectContaining({ name: "Falcons vs Blue Championship" }) })));
+});

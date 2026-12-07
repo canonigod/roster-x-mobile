@@ -40,7 +40,7 @@ export function useChampionshipStyles() {
     eyebrow: [original.eyebrow, light && { color: "#a92d13" }],
   };
 }
-export function Page({ children }: React.PropsWithChildren) {
+export function Page({ children, scrollRef }: React.PropsWithChildren<{ scrollRef?: React.Ref<React.ElementRef<typeof ScrollView>> }>) {
   const s = useChampionshipStyles(),
     { width } = useWindowDimensions(),
     header = useContext(HeaderHeightContext) || 0;
@@ -52,6 +52,7 @@ export function Page({ children }: React.PropsWithChildren) {
         keyboardVerticalOffset={header}
       >
         <ScrollView
+          ref={scrollRef}
           testID="page-scroll"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
@@ -66,12 +67,13 @@ export function Page({ children }: React.PropsWithChildren) {
     </SafeAreaView>
   );
 }
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, inputRef, onFieldLayout, ...props }: TextInputProps & { label: string; onFieldLayout?: React.ComponentProps<typeof View>["onLayout"]; inputRef?: React.Ref<React.ElementRef<typeof TextInput>> }) {
   const s = useChampionshipStyles();
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 8 }} onLayout={onFieldLayout}>
       <Text style={s.label}>{label}</Text>
       <TextInput
+        ref={inputRef}
         accessibilityLabel={label}
         style={s.input}
         placeholderTextColor="#858c99"

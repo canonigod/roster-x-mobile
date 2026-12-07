@@ -31,8 +31,8 @@ test("Players page lists players across rosters and opens unassigned player crea
 test("generator offers the selected roster plus global players and preserves manual match positions",async()=>{
  await render(<CreateGameScreen navigation={{dispatch:jest.fn()} as any} route={{} as any}/>);
  await fireEvent.changeText(screen.getByLabelText("Date of the game"),"2099-12-05");
- await fireEvent.changeText(screen.getByLabelText("Location of the game"),"Pitch");
- await fireEvent.press(screen.getByLabelText("Time of the game"));
+ await fireEvent.changeText(screen.getByLabelText("Location of the game (required)"),"Pitch");
+ await fireEvent.press(screen.getByLabelText("Time of the game (required)"));
  await fireEvent.press(screen.getByText("7:00 PM"));
  await fireEvent.press(screen.getByRole("button",{name:"Next"}));
  await fireEvent.press(screen.getByRole("button",{name:"Next"}));

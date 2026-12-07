@@ -1,0 +1,15 @@
+# Season stats, yearly voting and form recovery
+
+Calendar-year season pages are available from Championships on web and iOS. Team wins/draws/losses/goals/titles and player goals/assists/appearances/cards/clean sheets derive from official completed/forfeit championship fixtures, grouped by each championship's time zone. Live scores do not enter official season totals. Played games from canceled competitions remain historical results; deleting a championship removes those results. Pickup games have no stored scoring events and are not invented into season scoring totals.
+
+Team identity combines the source roster and side name so Red and Blue from one roster remain separate. Player identity reuses the base player ID across championship snapshots. Private competition data is excluded unless the viewer can access that championship.
+
+Golden Ball ballots are scoped to organizer/community and year. A verified, active invited community member (including invited spectators) or the organizer can vote. Public/anonymous spectators who have not joined cannot vote. There is one ballot per account/year/community, updatable during the current UTC calendar year; voting closes December 31 at 23:59:59 UTC. Tied top totals become co-winners after the year closes. Eligibility is checked at casting; previously valid ballots remain counted if a participant later leaves, so changing memberships cannot rewrite the tally. Own ballots are private; only aggregate candidate totals are returned. Direct client ballot writes are prohibited. Removing base players/accounts or championship results can still remove their associated records.
+
+New RPCs: championship_season(p_year,p_organizer), championship_season_vote(p_year,p_organizer,p_player). Migration: 20261207044811_season_stats_voting_and_form_recovery.
+
+Championship names are optional and dynamically generated. Both creation flows mark required inputs and return invalid submissions to the relevant step/input with inline feedback and focus/scroll. Draft corrections preserve snapshot identities and support moving players before publishing, with duplicate registration rejected. Champion celebrations respect reduced-motion preferences and avoid repeating confetti on ordinary refresh; social badges are square PNGs without player contact details.
+
+Verification: 56 unit/PostgreSQL + 76 mobile UI tests, and 198 web tests pass. Native TypeScript/export and web production build pass. Hosted rollback testing verified generated names, official winner/season goals and duplicate-safe ballot persistence. Database review found no blocking privacy/authorization issues. Advisors list the intentional public read RPC and authenticated ballot write endpoint; internal eligibility helper is not exposed. Existing leaked-password-protection warning remains unrelated.
+
+No physical-device keyboard/scroll, confetti rendering or native share-sheet visual verification was performed. Browser runtime was unavailable earlier in this session. A new iOS binary is required for the native changes; production/TestFlight build state is recorded in app-store-release.md.

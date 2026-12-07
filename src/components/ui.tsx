@@ -115,7 +115,8 @@ export const s = StyleSheet.create({
 export function Page({
   children,
   standalone = false,
-}: React.PropsWithChildren<{ standalone?: boolean }>) {
+  scrollRef,
+}: React.PropsWithChildren<{ standalone?: boolean; scrollRef?: React.Ref<React.ElementRef<typeof ScrollView>> }>) {
   const { width } = useWindowDimensions();
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
   return (
@@ -131,6 +132,7 @@ export function Page({
         keyboardVerticalOffset={headerHeight}
       >
         <ScrollView
+          ref={scrollRef}
           testID="page-scroll"
           contentContainerStyle={[
             s.content,
@@ -205,11 +207,12 @@ export function Button({
     </Pressable>
   );
 }
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, inputRef, onFieldLayout, ...props }: TextInputProps & { label: string; onFieldLayout?: React.ComponentProps<typeof View>["onLayout"]; inputRef?: React.Ref<React.ElementRef<typeof TextInput>> }) {
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 8 }} onLayout={onFieldLayout}>
       <Text style={s.label}>{label}</Text>
       <TextInput
+        ref={inputRef}
         accessibilityLabel={label}
         placeholderTextColor="#858c99"
         style={s.input}

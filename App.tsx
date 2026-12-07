@@ -29,6 +29,7 @@ import {
 import { ChampionshipsScreen } from "./src/screens/championships/ChampionshipsScreen";
 import { ChampionshipScreen } from "./src/screens/championships/ChampionshipScreen";
 import { ChampionshipWizard } from "./src/screens/championships/ChampionshipWizard";
+import { SeasonScreen } from "./src/screens/championships/SeasonScreen";
 const Stack = createNativeStackNavigator<RootStack>();
 const Tabs = createBottomTabNavigator();
 const NativeTabs =
@@ -158,6 +159,7 @@ function AppContent() {
           component={ChampionshipsScreen}
           options={{ title: "Join championship" }}
         />
+        <Stack.Screen name="Season" component={SeasonScreen} options={{ title: "Season stats" }} />
         <Stack.Screen
           name="Championship"
           component={ChampionshipScreen}
@@ -192,6 +194,7 @@ function AppContent() {
         initialParams={pendingJoin ? { code: pendingJoin } : undefined}
         options={{ title: "Join championship" }}
       />
+      <Stack.Screen name="Season" component={SeasonScreen} options={{ title: "Season stats" }} />
       <Stack.Screen
         name="Championship"
         component={ChampionshipScreen}
@@ -231,6 +234,7 @@ export default function App() {
             config: {
               screens: {
                 PublicChampionships: "championships",
+                Season: "championships/season",
                 Championship: "championship/:id",
                 ChampionshipJoin: "join/:code",
               },

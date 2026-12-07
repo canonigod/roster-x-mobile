@@ -1,0 +1,24 @@
+import React from 'react';
+import {render, screen, fireEvent} from '@testing-library/react-native';
+import {CreateGameScreen} from '../src/screens/CreateGameScreen';
+jest.mock('@react-navigation/native',()=>({usePreventRemove:jest.fn()}));
+jest.mock('../src/lib/auth',()=>({useAuth:()=>({user:{id:'owner'}})}));
+jest.mock('../src/lib/data',()=>({getRosters:jest.fn().mockResolvedValue([]),getAllPlayers:jest.fn().mockResolvedValue([])}));
+jest.mock('../src/lib/cloudMatch',()=>({saveCloudMatch:jest.fn()}));
+jest.mock('../src/screens/PlayerScreen',()=>({roles:['player']}));
+jest.mock('../src/components/GameDatePicker',()=>({GameDatePicker:()=>null}));
+jest.mock('../src/components/GameTimePicker',()=>({GameTimePicker:({label,onChange}:any)=>{const {TextInput}=require('react-native');return <TextInput accessibilityLabel={label} onChangeText={onChange}/>;}}));
+test('invalid pickup submit stays on details and identifies the missing location beside its field',async()=>{
+ await render(<CreateGameScreen navigation={{popToTop:jest.fn(),dispatch:jest.fn()} as any} route={{} as any}/>);
+ await fireEvent.press(screen.getByRole('button',{name:'Next'}));
+ expect(screen.getByLabelText('Location of the game (required)')).toBeTruthy();
+ expect(screen.getAllByText('Enter the location and time.')).toHaveLength(2);
+ expect(screen.queryByText('Team Setup')).toBeNull();
+ await fireEvent.changeText(screen.getByLabelText('Location of the game (required)'),'Main pitch');
+ await fireEvent.press(screen.getByRole('button',{name:'Next'}));
+ expect(screen.getByLabelText('Time of the game (required)')).toBeTruthy();
+ expect(screen.queryByText('Team Setup')).toBeNull();
+ await fireEvent.changeText(screen.getByLabelText('Time of the game (required)'),'18:00');
+ await fireEvent.press(screen.getByRole('button',{name:'Next'}));
+ expect(screen.getByText('Team Setup')).toBeTruthy();
+});

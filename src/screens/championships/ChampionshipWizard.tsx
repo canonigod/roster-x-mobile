@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Text, View, Modal, ScrollView, Share } from "react-native";
+import { Text, View, Modal, ScrollView, Share, TextInput } from "react-native";
 import { GameTimePicker } from "../../components/GameTimePicker";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import {
@@ -40,6 +40,11 @@ const formats = [
 ];
 export function ChampionshipWizard() {
   const s = useChampionshipStyles();
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const teamNameRefs = useRef<Record<number, React.ElementRef<typeof TextInput> | null>>({});
+  const teamOffsets = useRef<Record<number, number>>({});
+  const [invalidTeam, setInvalidTeam] = useState(0);
+  const [invalidStep, setInvalidStep] = useState<number | null>(null);
   const route = useRoute<any>(),
     creationPayload = useRef<any>(null);
   const nav = useNavigation<any>(),
@@ -54,6 +59,11 @@ export function ChampionshipWizard() {
     [preview, Preview] = useState<Row[]>([]),
     [teamCount, Count] = useState(2),
     [rid] = useState(requestId);
+  useEffect(() => {
+    if (invalidStep === null) return;
+    const timer = setTimeout(() => { scrollRef.current?.scrollTo({ y: invalidStep === 2 ? teamOffsets.current[invalidTeam] || 0 : 0, animated: true }); if (invalidStep === 2) teamNameRefs.current[invalidTeam]?.focus(); }, 100);
+    return () => clearTimeout(timer);
+  }, [step, invalidStep, invalidTeam, error]);
   const [base, F] = useState<any>({
     name: "",
     description: "",
@@ -198,7 +208,7 @@ export function ChampionshipWizard() {
       if(!roster) throw Error("Choose your player roster first.");
       const sides=championshipSidesFromRoster({id:roster.id,name:roster.name},players);
       T(sides);Count(2);V({...settings,team_size:Math.ceil(sides.reduce((n,t)=>n+t.players.length,0)/2)});
-      F({...base,name:base.name.trim()||`${roster.name} Championship`,format:["single_final","two_leg","best_of","rivalry"].includes(base.format)?base.format:"single_final"});
+      F({...base,format:["single_final","two_leg","best_of","rivalry"].includes(base.format)?base.format:"single_final"});
       creationPayload.current=null;E("");S(5);
     }catch(e){E(message(e));}
   }
@@ -214,6 +224,14 @@ export function ChampionshipWizard() {
   function updateTeam(index: number, patch: any) {
     T(teams.map((t, i) => (i === index ? { ...t, ...patch } : t)));
   }
+  const generatedName = (() => {
+    const roster = rosters.find(r => r.id === rosterChoice || (teams.length && teams.every(t => t.roster_id === r.id)));
+    if (roster) return `${roster.name} Championship`;
+    const names = teams.map(t => t.name.trim()).filter(Boolean);
+    return names.length ? `${names.join(" vs ")} Championship` : `Championship ${new Date(base.start_at || Date.now()).toLocaleDateString()}`;
+  })();
+  const championshipName = base.name.trim() || generatedName;
+  function invalid(at: number, text: string): never { setInvalidStep(at); S(at); throw Error(text); }
   const schedulePayload = () => ({
     ...settings.schedule,
     start_at: settings.schedule.start_at || base.start_at || null,
@@ -222,18 +240,21 @@ export function ChampionshipWizard() {
     B(true);
     E("");
     try {
-      if (!base.name.trim()) throw Error("Enter a championship name.");
-      if (teamCount < 2) throw Error("Choose at least two teams.");
-      if (publish && teams.length < 2) throw Error("Add at least two teams.");
+
+      if (!Number.isInteger(teamCount) || teamCount < 2) invalid(0, "Choose at least two teams.");
+      if (publish && teams.length < 2) invalid(2, "Add at least two teams.");
+      if (teams.some(t => !t.name.trim())) { setInvalidTeam(teams.findIndex(t => !t.name.trim())); invalid(2, "Team name is required for every side."); }
+      if ((base.start_at && !Number.isFinite(Date.parse(base.start_at))) || (base.end_at && !Number.isFinite(Date.parse(base.end_at)))) invalid(0, "Choose a valid start and end date.");
       if (
         ["single_final", "two_leg", "best_of", "rivalry"].includes(
           base.format,
         ) &&
         teams.length !== 2
       )
-        throw Error("This format needs exactly two teams.");
+        invalid(2, "This format needs exactly two teams.");
       const payload = {
         ...base,
+        name: championshipName,
         start_at: base.start_at ? new Date(base.start_at).toISOString() : null,
         end_at: base.end_at ? new Date(base.end_at).toISOString() : null,
         entry_fee: Number(base.entry_fee) || 0,
@@ -279,6 +300,7 @@ export function ChampionshipWizard() {
           "update_settings",
           {
             ...base,
+            name: championshipName,
             start_at: payload.start_at,
             end_at: payload.end_at,
             rules,
@@ -305,7 +327,7 @@ export function ChampionshipWizard() {
         const invitation = invited.invitations[invited.invitations.length - 1];
         if (invitation)
           await Share.share({
-            message: `Join ${base.name} with code ${invitation.code}\nrosterx://join/${invitation.code}`,
+            message: `Join ${championshipName} with code ${invitation.code}\nrosterx://join/${invitation.code}`,
           });
       }
       nav.replace("Championship", { id });
@@ -316,7 +338,7 @@ export function ChampionshipWizard() {
     }
   }
   return (
-    <Page>
+    <Page scrollRef={scrollRef}>
       <Text style={s.eyebrow}>STEP {step + 1} OF 6</Text>
       <Text style={s.h1}>
         {
@@ -330,13 +352,15 @@ export function ChampionshipWizard() {
           ][step]
         }
       </Text>
-      <ErrorMessage error={error} />
+      {invalidStep !== step && <ErrorMessage error={error} />}
+      {invalidStep === step && !error.startsWith("Team name is required") && <ErrorMessage error={error} />}
       {step === 0 && (
         <>
           {rosterQuickStart}
           {field("name", "Championship name")}
+          <Text style={s.muted}>Optional · defaults to {generatedName}</Text>
           <NumberField
-            label="Number of teams (minimum 2)"
+            label="Number of teams (required, minimum 2)"
             value={teamCount}
             onChange={Count}
           />
@@ -503,12 +527,14 @@ export function ChampionshipWizard() {
             }}
           />
           {teams.map((t, i) => (
-            <View key={i} style={s.card}>
+            <View key={i} style={s.card} onLayout={event => { teamOffsets.current[i] = event.nativeEvent.layout.y; }}>
               <Field
-                label="Team name"
+                label="Team name (required)"
+                inputRef={input => { teamNameRefs.current[i] = input; }}
                 value={t.name}
                 onChangeText={(name) => updateTeam(i, { name })}
               />
+              {invalidStep === 2 && invalidTeam === i && error.startsWith("Team name is required") && <ErrorMessage error={error} />}
               <Field
                 label="Team color (#hex)"
                 value={t.color}
@@ -795,12 +821,12 @@ export function ChampionshipWizard() {
                 B(true);
                 E("");
                 try {
-                  if (!base.name.trim() || teams.length < 2)
-                    throw Error("Add a name and at least two teams first.");
+                  if (teams.length < 2) invalid(2, "Add at least two teams first.");
                   let id = draft;
                   if (!id) {
                     const previewPayload = {
                       ...base,
+                      name: championshipName,
                       start_at: base.start_at
                         ? new Date(base.start_at).toISOString()
                         : null,
@@ -828,6 +854,7 @@ export function ChampionshipWizard() {
                       "update_settings",
                       {
                         ...base,
+                        name: championshipName,
                         rules,
                         settings: { ...settings, schedule: schedulePayload() },
                       },
@@ -895,7 +922,7 @@ export function ChampionshipWizard() {
       {step === 5 && (
         <>
           <View style={s.card}>
-            <Text style={s.h2}>{base.name || "Your championship"}</Text>
+            <Text style={s.h2}>{championshipName}</Text>
             {base.privacy === "public" && (
               <Text style={s.muted}>
                 Public names, logos, scores and statistics can be viewed by

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import React, { useEffect, useState, useRef } from "react";
+import { Alert, Pressable, Text, View, ScrollView, TextInput } from "react-native";
 import { usePreventRemove } from "@react-navigation/native";
 
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -29,6 +29,12 @@ export function CreateGameScreen({
   navigation,
 }: NativeStackScreenProps<RootStack, "CreateGame">) {
   const { user } = useAuth();
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const offsets = useRef<Record<string, number>>({});
+  const inputRefs = useRef<Record<string, React.ElementRef<typeof TextInput> | null>>({});
+  const locationRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const [invalidField, setInvalidField] = useState("");
+  const [recovery, setRecovery] = useState(0);
   const today = new Date();
   const [step, setStep] = useState(0),
     [count, setCount] = useState("2"),
@@ -53,6 +59,24 @@ export function CreateGameScreen({
     [loading, setLoading] = useState(true),
     [reload, setReload] = useState(0),
     [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!invalidField) return;
+    const timer = setTimeout(() => { scrollRef.current?.scrollTo({ y: Math.max(0, (offsets.current[invalidField] || 0) + 160), animated: true }); if (invalidField === "gameLocation") locationRef.current?.focus(); else inputRefs.current[invalidField]?.focus(); }, 100);
+    return () => clearTimeout(timer);
+  }, [recovery]);
+  function reject(field: string, at: number, text: string): never {
+    setInvalidField(field); setStep(at); setRecovery(n => n + 1); throw Error(text);
+  }
+  const layout = (field: string) => (event: any) => { offsets.current[field] = event.nativeEvent.layout.y; };
+  const ref = (field: string) => (input: React.ElementRef<typeof TextInput> | null) => { inputRefs.current[field] = input; };
+  const feedback = (field: string) => invalidField === field ? <ErrorMessage error={error} /> : null;
+  function validateDetails() {
+    try { validateMatchDetails(details); } catch (e) {
+      const text = message(e);
+      reject(text.includes("date") ? "gameDate" : !details.gameLocation.trim() ? "gameLocation" : text.includes("cost") ? "playerFee" : "gameTime", 0, text);
+    }
+    if (!Number.isInteger(Number(count)) || Number(count) < 2 || Number(count) > 10) reject("count", 0, "Choose 2 to 10 teams.");
+  }
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -108,19 +132,13 @@ export function CreateGameScreen({
     setError("");
     try {
       if (step === 0) {
-        validateMatchDetails(details);
-        if (
-          !Number.isInteger(Number(count)) ||
-          Number(count) < 2 ||
-          Number(count) > 10
-        )
-          throw new Error("Choose 2 to 10 teams.");
+        validateDetails();
       }
       if (
         step === 1 &&
         teamDetails.slice(0, Number(count)).some((t) => !t.name.trim())
       )
-        throw new Error("Give each team a name.");
+        reject(`team-${teamDetails.findIndex(t => !t.name.trim())}`, 1, "Team name is required.");
       setStep((previous) => previous + 1);
     } catch (e) {
       setError(message(e));
@@ -129,6 +147,10 @@ export function CreateGameScreen({
   function generate() {
     setError("");
     try {
+      validateDetails();
+      const invalidPlayer = players.find(p => p.availabilityStatus !== "out" && (!p.name.trim() || !Number.isFinite(p.rating) || p.rating < 0 || p.rating > 10));
+      if (invalidPlayer) reject(invalidPlayer.id, 2, "Enter a player name and a rating from 0 to 10.");
+      if (players.filter(p => p.availabilityStatus !== "out").length < Number(count)) reject("players", 2, "Add at least one available player per team.");
       setGame({ ...prepareMatch(details, players, Number(count), teamDetails), rosterId: selectedRoster || null, rosterName: rosters.find(team => team.id === selectedRoster)?.name || "Unassigned pool" });
       setStep(3);
     } catch (e) {
@@ -142,7 +164,7 @@ export function CreateGameScreen({
     if (saved) navigation.popToTop();
   }, [saved, navigation]);
   return (
-    <Page>
+    <Page scrollRef={scrollRef}>
       <Text style={s.h1}>Create a game</Text>
       <Text style={s.muted}>Build your next match, one step at a time.</Text>
       <View style={s.row}>
@@ -171,23 +193,29 @@ export function CreateGameScreen({
             Game Details
           </Text>
           <Field
-            label="Number of teams (2–10)"
+            onFieldLayout={layout("count")} inputRef={ref("count")}
+            label="Number of teams (required, 2–10)"
             value={count}
             onChangeText={setCount}
             keyboardType="number-pad"
           />
-          <GameDatePicker value={details.gameDate} onChange={v=>update("gameDate",v)}/>
+          {feedback("count")}
+          {feedback("gameDate")}
+          <View onLayout={layout("gameDate")}><Text style={s.label}>Game date (required)</Text><GameDatePicker value={details.gameDate} onChange={v=>update("gameDate",v)}/></View>
           <Field
-            label="Location of the game"
+            inputRef={locationRef} onFieldLayout={layout("gameLocation")}
+            label="Location of the game (required)"
             value={details.gameLocation}
             onChangeText={(v) => update("gameLocation", v)}
             placeholder="Enter the location"
           />
-          <GameTimePicker
-            label="Time of the game"
+          {feedback("gameLocation")}
+          <View onLayout={layout("gameTime")}><GameTimePicker
+            label="Time of the game (required)"
             value={details.gameTime}
             onChange={(v) => update("gameTime", v)}
-          />
+          /></View>
+          {feedback("gameTime")}
           <GameTimePicker
             optional
             label="Arrival time (optional)"
@@ -201,12 +229,14 @@ export function CreateGameScreen({
             onChange={(v) => update("matchFormat", v)}
           />
           <Field
-            label="Pitch cost"
+            onFieldLayout={layout("playerFee")} inputRef={ref("playerFee")}
+            label="Pitch cost (optional)"
             value={details.playerFee}
             onChangeText={(v) => update("playerFee", v)}
             keyboardType="decimal-pad"
             placeholder="120"
           />
+          {feedback("playerFee")}
           <Field
             label="Notes for players"
             value={details.gameNotes}
@@ -219,11 +249,13 @@ export function CreateGameScreen({
       {step === 1 && (
         <View style={{ gap: 18 }}>
           <Text style={s.h2}>Team Setup</Text>
+          {feedback("teams")}
           <AdaptiveGrid>
             {teamDetails.slice(0, Number(count)).map((team, i) => (
-              <View key={i} style={s.card}>
+              <View key={i} style={s.card} onLayout={layout(`team-${i}`)}>
                 <Field
-                  label={`Team ${i + 1} name`}
+                  inputRef={ref(`team-${i}`)}
+                  label={`Team ${i + 1} name (required)`}
                   value={team.name}
                   onChangeText={(name) =>
                     setTeamDetails((previous) =>
@@ -233,6 +265,7 @@ export function CreateGameScreen({
                     )
                   }
                 />
+                {feedback(`team-${i}`)}
                 <Text style={s.label}>Team color</Text>
                 <View style={s.row}>
                   {teamDefaults.map((color) => (
@@ -315,11 +348,12 @@ export function CreateGameScreen({
             );
           })}
           {players.map((player) => (
-            <View key={player.id} style={s.card}>
+            <View key={player.id} style={s.card} onLayout={layout(player.id)}>
               {player.id.startsWith("manual-") ? (
                 <>
                   <Field
-                    label="Player name"
+                    inputRef={ref(player.id)}
+                    label="Player name (required)"
                     value={player.name}
                     onChangeText={(name) => changePlayer(player.id, { name })}
                   />
@@ -337,7 +371,8 @@ export function CreateGameScreen({
                 <Text style={s.h2}>{player.name}</Text>
               )}
               <Field
-                label={`Rating for ${player.name || "new player"} (0–10)`}
+                inputRef={player.name.trim() ? ref(player.id) : undefined}
+                label={`Rating for ${player.name || "new player"} (required, 0–10)`}
                 value={Number.isNaN(player.rating) ? "" : String(player.rating)}
                 onChangeText={(value) =>
                   changePlayer(player.id, {
@@ -346,6 +381,7 @@ export function CreateGameScreen({
                 }
                 keyboardType="decimal-pad"
               />
+              {feedback(player.id)}
               <Text style={s.muted}>If no goalkeeper is chosen, one player starts in goal. Players can rotate in goal during the match.</Text>
               <Choices label={`Match position for ${player.name || "new player"}`} value={player.matchPosition || ""} options={[{label:"Auto",value:""},...['GK','DEF','CDM','MID','FWD'].map(value=>({label:value,value}))]} onChange={matchPosition=>changePlayer(player.id,{matchPosition:matchPosition || undefined})}/>
               <Choices
@@ -393,6 +429,7 @@ export function CreateGameScreen({
             {players.filter((p) => p.availabilityStatus !== "out").length}{" "}
             available · At least {count} required
           </Text>
+          {feedback("players")}
           <Button title="Generate match" onPress={generate} />
           <Button title="Back" secondary onPress={() => setStep(1)} />
         </View>

@@ -33,7 +33,7 @@ declare c public.championships;item jsonb;source public.members;existing uuid;ke
  select * into strict c from public.championships where id=p_id;
  if not exists(select 1 from public.championship_teams where id=p_team and championship_id=p_id) then raise exception 'Team not found.';end if;
  if c.status<>'draft' and (not public.championship_can_organize(p_id) or nullif(trim(p_unlock),'') is null) then raise exception 'The roster is locked. An organizer must provide an exception reason.';end if;
- if jsonb_typeof(p_players)<>'array' then raise exception 'Choose the roster players.';end if;
+ if p_players is null or jsonb_typeof(p_players)<>'array' then raise exception 'Choose the roster players.';end if;
  for item in select value from jsonb_array_elements(p_players) loop
   if nullif(item->>'member_id','') is null then raise exception 'Create new players in Players first, then select them for the championship.';end if;
   select * into source from public.members where id=(item->>'member_id')::uuid;
@@ -41,7 +41,10 @@ declare c public.championships;item jsonb;source public.members;existing uuid;ke
   allowed:=(source.team_id is null and source.owner_id=actor) or exists(select 1 from public.teams t where t.id=source.team_id and (t.owner_id=actor or lower(auth.jwt()->>'email')=any(t.owner_emails)));
   select id into existing from public.championship_players where championship_id=p_id and member_id=source.id;
   if not allowed and existing is null then raise exception 'You cannot register a player from a private roster you do not manage.' using errcode='42501';end if;
-  if existing is not null and not exists(select 1 from public.championship_players where id=existing and team_id=p_team) then raise exception 'A player cannot belong to two competing teams in this championship.';end if;
+  if existing is not null and not exists(select 1 from public.championship_players where id=existing and team_id=p_team) then
+   if c.status='draft' and public.championship_can_organize(p_id) then update public.championship_players set team_id=p_team where id=existing;
+   else raise exception 'A player cannot belong to two competing teams in this championship.';end if;
+  end if;
   if existing is null then
    insert into public.championship_players(championship_id,team_id,member_id,name,role,avatar_path,is_substitute) values(p_id,p_team,source.id,source.name,source.role,source.avatar_path,coalesce((item->>'is_substitute')::boolean,false)) returning id into existing;
   else update public.championship_players set active=true,is_substitute=coalesce((item->>'is_substitute')::boolean,false) where id=existing;end if;
@@ -55,7 +58,8 @@ create function public.championship_set_teams(p_id uuid,p_teams jsonb) returns v
 declare item jsonb;tid uuid;r public.teams;position int:=0;keep uuid[]:='{}';c public.championships;captain uuid;begin
  select * into strict c from public.championships where id=p_id;
  if c.status<>'draft' or exists(select 1 from public.championship_matches where championship_id=p_id and status not in ('scheduled','postponed','canceled','not_needed')) then raise exception 'Team structure is locked after publishing. Use a roster exception or withdrawal.';end if;
- if jsonb_typeof(p_teams)<>'array' or jsonb_array_length(p_teams)>256 then raise exception 'Choose at most 256 championship teams.';end if;
+ if p_teams is null or jsonb_typeof(p_teams)<>'array' or jsonb_array_length(p_teams)>256 then raise exception 'Choose at most 256 championship teams.';end if;
+ if exists(select 1 from jsonb_array_elements(p_teams)t cross join lateral jsonb_array_elements(coalesce(t.value->'players','[]'))p group by nullif(p.value->>'member_id','')::uuid having count(*)>1) then raise exception 'A player cannot belong to two competing teams in this championship.';end if;
  for item in select value from jsonb_array_elements(p_teams) loop
   position:=position+1;r:=null;
   if nullif(item->>'roster_id','') is not null then
@@ -77,7 +81,7 @@ declare item jsonb;tid uuid;r public.teams;position int:=0;keep uuid[]:='{}';c p
   if captain is not null and not exists(select 1 from auth.users where id=captain) then raise exception 'Captain account not found.';end if;
   insert into public.championship_teams(id,championship_id,roster_id,name,color,logo_path,confirmed,seed,captain_id)
   values(tid,p_id,r.id,trim(item->>'name'),coalesce(item->>'color','#dc3626'),coalesce(nullif(item->>'logo_path',''),r.logo_path),coalesce((item->>'confirmed')::boolean,true),position,captain)
-  on conflict(id) do update set name=excluded.name,color=excluded.color,logo_path=excluded.logo_path,confirmed=excluded.confirmed,seed=excluded.seed,captain_id=excluded.captain_id;
+  on conflict(id) do update set roster_id=excluded.roster_id,name=excluded.name,color=excluded.color,logo_path=excluded.logo_path,confirmed=excluded.confirmed,seed=excluded.seed,captain_id=excluded.captain_id;
   update public.championship_members set role='player',can_score=false where championship_id=p_id and role='captain' and team_id=tid and user_id is distinct from captain;
   if captain is not null and captain<>c.organizer_id then
    if exists(select 1 from public.championship_members where championship_id=p_id and user_id=captain and team_id is not null and team_id<>tid) then raise exception 'A captain can manage only one competing team.';end if;
@@ -122,7 +126,7 @@ declare actor uuid:=auth.uid();rid uuid:=coalesce(nullif(p_payload->>'request_id
  perform pg_advisory_xact_lock(hashtextextended(actor::text||rid::text,0));
  select * into previous from public.championship_requests where actor_id=actor and request_id=rid;
  if found then if previous.action<>'create' or previous.payload_hash<>fingerprint then raise exception 'This request ID was already used for another operation.';end if;return public.championship_state(previous.championship_id);end if;
- if nullif(trim(p_payload->>'name'),'') is null then raise exception 'Enter a championship name.';end if;
+ p_payload:=p_payload||jsonb_build_object('name',coalesce(nullif(trim(p_payload->>'name'),''),nullif(left((select string_agg(trim(t.value->>'name'),' vs ' order by t.ordinality) from jsonb_array_elements(coalesce(p_payload->'teams','[]')) with ordinality t(value,ordinality) where t.ordinality<=2),140),'')||' Championship','Championship '||to_char(now(),'YYYY-MM-DD')));
  if nullif(p_payload->>'logo_path','') is not null and split_part(p_payload->>'logo_path','/',1)<>actor::text then raise exception 'Choose your own uploaded championship logo.' using errcode='42501';end if;
  insert into public.championships(organizer_id,name,description,logo_path,privacy,format,start_at,end_at,timezone,location,entry_fee,prize,rules,settings)
  values(actor,trim(p_payload->>'name'),coalesce(p_payload->>'description',''),nullif(p_payload->>'logo_path',''),coalesce(p_payload->>'privacy','private'),coalesce(p_payload->>'format','league'),nullif(p_payload->>'start_at','')::timestamptz,nullif(p_payload->>'end_at','')::timestamptz,coalesce(p_payload->>'timezone','UTC'),coalesce(p_payload->>'location',''),coalesce(nullif(p_payload->>'entry_fee','')::numeric,0),coalesce(p_payload->>'prize',''),
@@ -192,7 +196,7 @@ begin
  if p_action='update_settings' then
   if c.status<>'draft' and (p_payload ? 'format' or p_payload ? 'rules' or p_payload ? 'settings') then raise exception 'Format and competition rules are locked after publishing.';end if;
   if p_payload ? 'logo_path' and nullif(p_payload->>'logo_path','') is not null and p_payload->>'logo_path' is distinct from c.logo_path and split_part(p_payload->>'logo_path','/',1)<>actor::text then raise exception 'Choose your own championship logo.';end if;
-  update public.championships set name=coalesce(p_payload->>'name',name),description=coalesce(p_payload->>'description',description),logo_path=case when p_payload ? 'logo_path' then nullif(p_payload->>'logo_path','') else logo_path end,
+  update public.championships set name=coalesce(nullif(trim(p_payload->>'name'),''),name),description=coalesce(p_payload->>'description',description),logo_path=case when p_payload ? 'logo_path' then nullif(p_payload->>'logo_path','') else logo_path end,
    privacy=coalesce(p_payload->>'privacy',privacy),format=coalesce(p_payload->>'format',format),start_at=case when p_payload ? 'start_at' then nullif(p_payload->>'start_at','')::timestamptz else start_at end,end_at=case when p_payload ? 'end_at' then nullif(p_payload->>'end_at','')::timestamptz else end_at end,
    timezone=coalesce(p_payload->>'timezone',timezone),location=coalesce(p_payload->>'location',location),entry_fee=coalesce(nullif(p_payload->>'entry_fee','')::numeric,entry_fee),prize=coalesce(p_payload->>'prize',prize),rules=rules||coalesce(p_payload->'rules','{}'),settings=settings||coalesce(p_payload->'settings','{}') where id=p_id;
   perform public.championship_validate_config(p_id);

@@ -1,3 +1,4 @@
+import { ChampionCelebration } from "./ChampionCelebration";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -271,19 +272,9 @@ export function ChampionshipScreen() {
         <Text style={s.body}>
           {pretty(c.format)} · {pretty(c.status)} · {state.teams.length} teams
         </Text>
-        {winner && (
-          <>
-            <TeamBadge size={70} team={winner} />
-            <Text style={s.h1}>{winner.name} are champions!</Text>
-            <Text style={s.body}>
-              {players(winner.id)
-                .map((p) => p.name)
-                .join(" · ")}
-            </Text>
-          </>
-        )}
         {c.description && <Text style={s.muted}>{c.description}</Text>}
       </View>
+      {c.status === "completed" && winner && <ChampionCelebration championship={c} winner={winner} matches={state.matches} />}
       <View style={s.row}>
         <Button
           secondary
