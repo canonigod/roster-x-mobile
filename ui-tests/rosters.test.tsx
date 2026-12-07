@@ -32,7 +32,8 @@ test("generator offers the selected roster plus global players and preserves man
  await render(<CreateGameScreen navigation={{dispatch:jest.fn()} as any} route={{} as any}/>);
  await fireEvent.changeText(screen.getByLabelText("Date of the game"),"2099-12-05");
  await fireEvent.changeText(screen.getByLabelText("Location of the game"),"Pitch");
- await fireEvent.changeText(screen.getByLabelText("Time of the game"),"19:00");
+ await fireEvent.press(screen.getByLabelText("Time of the game"));
+ await fireEvent.press(screen.getByText("7:00 PM"));
  await fireEvent.press(screen.getByRole("button",{name:"Next"}));
  await fireEvent.press(screen.getByRole("button",{name:"Next"}));
  await waitFor(()=>expect(screen.getByRole("radio",{name:"Roster for this match: CPF"})).toBeTruthy());

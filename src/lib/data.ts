@@ -56,6 +56,20 @@ export async function createRoster(
       .single(),
   ) as Roster;
 }
+export async function updateRoster(
+  teamId: string,
+  userId: string,
+  fields: Pick<Roster, "name" | "location" | "description" | "owner_emails">,
+): Promise<Roster> {
+  if (!fields.name.trim()) throw new Error("Enter a team name.");
+  const emails = [...new Set(fields.owner_emails.map(email => email.trim().toLowerCase()).filter(Boolean))];
+  if (!emails.length || emails.length > 5 || emails.some(email => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
+    throw new Error("Use valid owner emails, up to 5 owners including you.");
+  return check(await supabase.from("teams").update({
+    name: fields.name.trim(), location: fields.location.trim(),
+    description: fields.description.trim(), owner_emails: emails,
+  }).eq("id", teamId).eq("owner_id", userId).select().single()) as Roster;
+}
 export async function photoUrl(path?: string | null) {
   if (!path) return undefined;
   const result = await supabase.storage

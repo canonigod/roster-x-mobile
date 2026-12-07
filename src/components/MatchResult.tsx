@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { captureRef, releaseCapture } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import type { Match } from "../lib/match";
@@ -155,27 +155,34 @@ export function MatchResult({
 }
 
 function PitchLineup({ team }: { team: Match["teams"][number] }) {
+  const { fontScale } = useWindowDimensions();
+  const [width, setWidth] = useState(300);
+  const columns = Math.max(1, Math.min(6, Math.floor(width / 76)));
+  const lineup = getLineup(team.players, columns);
+  const pitchHeight = Math.max(460, (lineup[0]?.rowCount || 4) * 110 * Math.max(1, fontScale));
   const markerInk = ["#ffff00", "#ffffff", "#ffa500", "#00ffff", "#808080", "#ff0000"]
     .includes(team.color.toLowerCase()) ? "#101112" : "#fff";
   return (
-    <View accessibilityLabel={`${team.name} pitch lineup`} style={{
-      height: 460, backgroundColor: "#173b2a", borderRadius: 16,
+    <View accessibilityLabel={`${team.name} pitch lineup`} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{
+      height: pitchHeight, backgroundColor: "#173b2a", borderRadius: 16,
       borderWidth: 2, borderColor: "#a5c5a8", position: "relative", marginVertical: 12,
     }}>
       <View style={{ position: "absolute", top: "50%", width: "100%", height: 1, backgroundColor: "#a5c5a8" }} />
       <View style={{ position: "absolute", top: "40%", left: "35%", width: "30%", height: "20%", borderRadius: 100, borderWidth: 1, borderColor: "#a5c5a8" }} />
-      {getLineup(team.players).map(({ player, position, x, y }) => (
+      <View style={{ position: "absolute", top: 0, left: "25%", width: "50%", height: "16%", borderWidth: 1, borderColor: "#a5c5a8" }} />
+      <View style={{ position: "absolute", bottom: 0, left: "25%", width: "50%", height: "16%", borderWidth: 1, borderColor: "#a5c5a8" }} />
+      {lineup.map(({ player, position, x, y }) => (
         <View key={player.id} style={{
-          position: "absolute", left: `${x}%`, top: `${y}%`, width: "14%",
-          transform: [{ translateX: "-50%" }], marginTop: -24, alignItems: "center", gap: 3,
+          position: "absolute", left: `${x}%`, top: `${y}%`, width: `${100 / (columns + 1)}%`,
+          transform: [{ translateX: "-50%" }], marginTop: -22, alignItems: "center", gap: 5,
         }}>
           <View style={{
-            width: 32, height: 32, borderRadius: 16, backgroundColor: team.color,
+            width: 44, height: 44, borderRadius: 22, backgroundColor: team.color,
             borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center",
           }}>
-            <Text style={{ color: markerInk, fontSize: 10, fontWeight: "800" }}>{position}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3} style={{ color: markerInk, fontSize: 11, lineHeight: 14, fontWeight: "800", textAlign: "center", textAlignVertical: "center", includeFontPadding: false }}>{position}</Text>
           </View>
-          <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700", textAlign: "center", backgroundColor: "#173b2a" }}>{player.name}</Text>
+          <Text numberOfLines={2} accessibilityLabel={player.name} style={{ color: "#fff", fontSize: 13, lineHeight: 18, fontWeight: "700", textAlign: "center", backgroundColor: "#173b2a" }}>{player.name}</Text>
         </View>
       ))}
     </View>

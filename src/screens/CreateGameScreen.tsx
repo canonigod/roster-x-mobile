@@ -20,6 +20,7 @@ import {
   message,
 } from "../components/ui";
 import { MatchResult } from "../components/MatchResult";
+import { GameTimePicker } from "../components/GameTimePicker";
 import { GameDatePicker } from "../components/GameDatePicker";
 import { roles } from "./PlayerScreen";
 const formats = ["5v5", "7v7", "9v9", "11v11", "Pickup"];
@@ -183,17 +184,16 @@ export function CreateGameScreen({
             onChangeText={(v) => update("gameLocation", v)}
             placeholder="Enter the location"
           />
-          <Field
+          <GameTimePicker
             label="Time of the game"
             value={details.gameTime}
-            onChangeText={(v) => update("gameTime", v)}
-            placeholder="19:00"
+            onChange={(v) => update("gameTime", v)}
           />
-          <Field
+          <GameTimePicker
+            optional
             label="Arrival time (optional)"
             value={details.arrivalTime}
-            onChangeText={(v) => update("arrivalTime", v)}
-            placeholder="15 minutes early"
+            onChange={(v) => update("arrivalTime", v)}
           />
           <Choices
             label="Match format"
@@ -347,7 +347,8 @@ export function CreateGameScreen({
                 }
                 keyboardType="decimal-pad"
               />
-              <Choices label={`Match position for ${player.name || "new player"}`} value={player.matchPosition || ""} options={[{label:"Auto",value:""},...['GK','DEF','MID','FWD'].map(value=>({label:value,value}))]} onChange={matchPosition=>changePlayer(player.id,{matchPosition:matchPosition || undefined})}/>
+              <Text style={s.muted}>If no goalkeeper is chosen, one player starts in goal. Players can rotate in goal during the match.</Text>
+              <Choices label={`Match position for ${player.name || "new player"}`} value={player.matchPosition || ""} options={[{label:"Auto",value:""},...['GK','DEF','CDM','MID','FWD'].map(value=>({label:value,value}))]} onChange={matchPosition=>changePlayer(player.id,{matchPosition:matchPosition || undefined})}/>
               <Choices
                 label={`Availability for ${player.name || "new player"}`}
                 value={player.availabilityStatus || "in"}
