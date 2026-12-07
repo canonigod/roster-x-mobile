@@ -1,9 +1,11 @@
 import React, { useRef, useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Image, Text, View, Linking } from "react-native";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { TwoPanePage } from "../components/TwoPanePage";
 import { signInWithGoogle } from "../lib/googleSignIn";
+import { signInWithApple } from "../lib/appleSignIn";
+import { AppleSignInButton } from "../components/AppleSignInButton";
 import {
   Brand,
   Button,
@@ -24,14 +26,14 @@ export function AuthScreen() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const submitting = useRef(false);
-  async function googleSignIn() {
+  async function providerSignIn(provider: () => Promise<boolean>) {
     if (submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      await signInWithGoogle();
+      await provider();
     } catch (e) {
       setError(message(e));
     } finally {
@@ -189,9 +191,12 @@ export function AuthScreen() {
           <Button
             google
             title="Continue with Google"
-            onPress={() => void googleSignIn()}
+            onPress={() => void providerSignIn(signInWithGoogle)}
             disabled={busy}
           />
+        )}
+        {mode !== "recover" && (
+          <AppleSignInButton busy={busy} onPress={() => void providerSignIn(signInWithApple)} />
         )}
         <Button
           secondary
@@ -207,6 +212,10 @@ export function AuthScreen() {
             disabled={busy}
           />
         )}
+        <Text style={s.muted}>By continuing, you agree to our Community rules. Apple can hide your personal email address.</Text>
+        <Button secondary title="Privacy policy" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/privacy").catch(e=>setError(message(e)));}}/>
+        <Button secondary title="Community rules" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/terms").catch(e=>setError(message(e)));}}/>
+        <Button secondary title="Contact support" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/support").catch(e=>setError(message(e)));}}/>
       </View>
     } />
   );

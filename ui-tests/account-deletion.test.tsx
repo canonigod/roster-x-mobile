@@ -1,0 +1,12 @@
+import { deleteAccount } from '../src/lib/accountDeletion';
+import { supabase } from '../src/lib/supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { requestAppleCredential } from '../src/lib/appleSignIn';
+jest.mock('../src/lib/supabase',()=>({supabase:{auth:{getUser:jest.fn(),refreshSession:jest.fn(),signOut:jest.fn()},functions:{invoke:jest.fn()}}}));
+jest.mock('../src/lib/appleSignIn',()=>({requestAppleCredential:jest.fn()}));
+jest.mock('@react-native-async-storage/async-storage',()=>({multiRemove:jest.fn(),getAllKeys:jest.fn()}));
+const getUser=supabase.auth.getUser as jest.Mock, refresh=supabase.auth.refreshSession as jest.Mock, invoke=supabase.functions.invoke as jest.Mock;
+beforeEach(()=>{jest.clearAllMocks();(AsyncStorage.getAllKeys as jest.Mock).mockResolvedValue(['championship-pending:owner:save','championship-pending:other:save','unrelated']);getUser.mockResolvedValue({data:{user:{id:'owner',identities:[]}}});refresh.mockResolvedValue({data:{session:{access_token:'fresh'}}});invoke.mockResolvedValue({data:{deleted:true}});});
+test('only removes own local data after server confirms deletion',async()=>{await deleteAccount();expect(AsyncStorage.multiRemove).toHaveBeenCalledWith(['savedGame:owner','matchChecklist:owner','championship-pending:owner:save']);expect(supabase.auth.signOut).toHaveBeenCalledWith({scope:'local'});});
+test('cancelling Apple authorization never sends a deletion request',async()=>{getUser.mockResolvedValue({data:{user:{id:'owner',identities:[{provider:'apple'}]}}});(requestAppleCredential as jest.Mock).mockResolvedValue(null);await deleteAccount();expect(invoke).not.toHaveBeenCalled();expect(AsyncStorage.multiRemove).not.toHaveBeenCalled();});
+test('failed deletion keeps local data',async()=>{invoke.mockResolvedValue({data:{error:'Cannot delete'}});await expect(deleteAccount()).rejects.toThrow('Cannot delete');expect(AsyncStorage.multiRemove).not.toHaveBeenCalled();expect(supabase.auth.signOut).not.toHaveBeenCalled();});

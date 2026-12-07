@@ -235,6 +235,7 @@ export function ChampionshipScreen() {
   }
   return (
     <Page>
+      <Button title="Report content / Block organizer" onPress={()=>nav.navigate("Safety",{championshipId:id,organizerId:c.organizer_id})}/>
       <Text style={s.eyebrow}>
         {connection} · {c.privacy}
       </Text>
@@ -1179,7 +1180,7 @@ export function ChampionshipScreen() {
                     title="Share invitation"
                     onPress={() =>
                       void Share.share({
-                        message: `Join ${c.name} in RosterX with code ${i.code}\nrosterx://join/${i.code}`,
+                        message: `Join ${c.name} in RosterzX with code ${i.code}\nrosterx://join/${i.code}`,
                       })
                     }
                   />

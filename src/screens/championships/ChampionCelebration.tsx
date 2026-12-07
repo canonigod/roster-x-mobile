@@ -62,7 +62,7 @@ export function ChampionCelebration({ championship: c, winner, matches = [] }: {
       {logo && <Image source={{uri:logo}} accessibilityLabel={`${winner.name} logo`} style={{width:76,height:76,borderRadius:18}} />}
       <Text style={styles.winner}>{winner.name}</Text>
       <Text style={styles.name}>{c.name}</Text>
-      <Text style={styles.brand}>ROSTERX</Text>
+      <Text style={styles.brand}>ROSTERZX</Text>
     </View>
     {celebrating && <Animated.View testID="champion-confetti" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, {overflow:"hidden"}]}>{Array.from({length:24},(_,i)=><Animated.View key={i} style={{position:"absolute",left:`${i*37%100}%`,top:-20,width:8,height:14,backgroundColor:["#e1bd69","#75c9ac","#fff"][i%3],transform:[{translateY:progress.interpolate({inputRange:[0,1],outputRange:[-i%5*25,650]})},{rotate:progress.interpolate({inputRange:[0,1],outputRange:["0deg",`${i%2 ? 540 : -540}deg`]})}]}} />)}</Animated.View>}
     <Text accessibilityRole="header" style={styles.message}>{winner.name} are champions!</Text>

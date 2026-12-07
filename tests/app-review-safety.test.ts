@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { championshipDb, identity } from './championship-db.ts';
+const owner='11111111-1111-1111-1111-111111111111', user='22222222-2222-2222-2222-222222222222', mod='33333333-3333-3333-3333-333333333333';
+test('reporting, blocks, moderation and publication filtering preserve access boundaries',async()=>{
+ const db=await championshipDb();try{
+ await db.exec("alter table auth.users add raw_app_meta_data jsonb default '{}',add raw_user_meta_data jsonb default '{}'");
+ await db.exec(await readFile(new URL('../supabase/app_review_safety.sql',import.meta.url),'utf8'));
+ await identity(db,owner);
+ const pub=(await db.query<{id:string}>("insert into championships(organizer_id,name,privacy,status) values($1,'Scunthorpe championship','public','upcoming') returning id",[owner])).rows[0].id;
+ const priv=(await db.query<{id:string}>("insert into championships(organizer_id,name,status) values($1,'Private','upcoming') returning id",[owner])).rows[0].id;
+ await assert.rejects(()=>db.query("insert into championships(organizer_id,name,privacy,status) values($1,'fuck championship','public','upcoming')",[owner]),/abusive/);
+ await identity(db,'');await db.exec('set role anon');
+ await assert.rejects(()=>db.query("select app_report_content($1,'other','')",[pub]),/permission denied/);
+ assert.equal((await db.query<{v:boolean}>('select championship_can_view($1) v',[pub])).rows[0].v,true);
+ await db.exec('reset role');await identity(db,user);await db.exec('set role authenticated');
+ await assert.rejects(()=>db.query("select app_report_content($1,'photo','private leak')",[priv]),/unavailable/);
+ const report=(await db.query<{id:string}>("select app_report_content($1,'photo','Harmful player photo') id",[pub])).rows[0].id;
+ await db.query('select app_block_organizer($1)',[owner]);
+ assert.equal((await db.query<{v:boolean}>('select championship_can_view($1) v',[pub])).rows[0].v,false);
+ await db.query('select app_unblock_organizer($1)',[owner]);
+ assert.equal((await db.query<{v:boolean}>('select championship_can_view($1) v',[pub])).rows[0].v,true);
+ assert.equal((await db.query<{v:boolean}>('select championship_can_view($1) v',[priv])).rows[0].v,false);
+ await assert.rejects(()=>db.query("select app_moderate_report($1,'hide')",[report]),/Moderator/);
+ await db.exec('reset role');await db.query("update auth.users set raw_user_meta_data='{\"role\":\"rosterx_moderator\"}' where id=$1",[user]);await db.exec('set role authenticated');
+ assert.equal((await db.query<{v:boolean}>('select app_is_moderator() v')).rows[0].v,false);
+ await db.exec('reset role');await db.query("update auth.users set raw_app_meta_data='{\"role\":\"rosterx_moderator\"}' where id=$1",[mod]);await identity(db,mod);await db.exec('set role authenticated');
+ await db.query("select app_moderate_report($1,'hide')",[report]);
+ await db.exec('reset role');await identity(db,user);await db.exec('set role authenticated');
+ assert.equal((await db.query<{v:boolean}>('select championship_can_view($1) v',[pub])).rows[0].v,false);
+ await db.exec('reset role');await identity(db,owner);assert.equal((await db.query<{v:boolean}>('select championship_can_view($1) v',[pub])).rows[0].v,true);
+ await assert.rejects(()=>db.query('update championships set moderation_hidden=false where id=$1',[pub]),/Moderator/);
+ await identity(db,mod);await db.query("select app_moderate_report($1,'restore')",[report]);
+ assert.equal((await db.query<{v:boolean}>('select championship_can_view($1) v',[priv])).rows[0].v,false);
+ await identity(db,'');assert.equal((await db.query<{v:boolean}>('select championship_can_view($1) v',[pub])).rows[0].v,true);
+ await identity(db,user);await db.query("select app_report_content($1,'other','Authored report')",[pub]);
+ await db.exec(await readFile(new URL('../supabase/account_deletion.sql',import.meta.url),'utf8'));
+ await db.query('delete from auth.users where id=$1',[owner]);
+ assert.equal((await db.query<{target_user_id:null}>('select target_user_id from app_content_reports where id=$1',[report])).rows[0].target_user_id,null);
+ await db.query('delete from auth.users where id=$1',[user]);
+ assert.equal((await db.query('select * from app_content_reports')).rows.length,0);
+ }finally{await db.close();}
+});

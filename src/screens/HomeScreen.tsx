@@ -91,7 +91,7 @@ export function HomeScreen() {
       <View style={[s.card, { backgroundColor: "#554099" }]}>
         <Text style={s.h1}>Who's on which team?{"\n"}Sort it here.</Text>
         <Text style={s.body}>
-          Give everyone a rating, choose the players who are in, and let RosterX
+          Give everyone a rating, choose the players who are in, and let RosterzX
           split the group.
         </Text>
         <Button

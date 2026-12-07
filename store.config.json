@@ -1,19 +1,21 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "1.0",
+    "version": "1.0.0",
     "release": {
-      "automaticRelease": true
+      "automaticRelease": false
     },
     "info": {
       "en-US": {
-        "title": "RosterX (754b72)"
+        "title": "RosterzX",
+        "privacyPolicyUrl": "https://roster-x.vercel.app/privacy",
+        "supportUrl": "https://roster-x.vercel.app/support"
       }
     },
     "advisory": {
       "ageRatingOverride": "NONE",
       "alcoholTobaccoOrDrugUseOrReferences": "NONE",
-      "contests": "NONE",
+      "contests": "FREQUENT_OR_INTENSE",
       "gambling": false,
       "gamblingSimulated": "NONE",
       "horrorOrFearThemes": "NONE",
@@ -37,7 +39,7 @@
       "healthOrWellnessTopics": false,
       "messagingAndChat": false,
       "parentalControls": false,
-      "userGeneratedContent": false
+      "userGeneratedContent": true
     }
   }
 }

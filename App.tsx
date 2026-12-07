@@ -30,6 +30,7 @@ import { ChampionshipsScreen } from "./src/screens/championships/ChampionshipsSc
 import { ChampionshipScreen } from "./src/screens/championships/ChampionshipScreen";
 import { ChampionshipWizard } from "./src/screens/championships/ChampionshipWizard";
 import { SeasonScreen } from "./src/screens/championships/SeasonScreen";
+import { SafetyScreen } from "./src/screens/SafetyScreen";
 const Stack = createNativeStackNavigator<RootStack>();
 const Tabs = createBottomTabNavigator();
 const NativeTabs =
@@ -112,7 +113,7 @@ function AppContent() {
   if (!configured)
     return (
       <Page standalone>
-        <Text style={s.h1}>RosterX setup</Text>
+        <Text style={s.h1}>RosterzX setup</Text>
         <Text style={s.body}>
           Add the public Supabase URL and publishable key to .env.local, then
           restart Expo.
@@ -159,7 +160,8 @@ function AppContent() {
           component={ChampionshipsScreen}
           options={{ title: "Join championship" }}
         />
-        <Stack.Screen name="Season" component={SeasonScreen} options={{ title: "Season stats" }} />
+        <Stack.Screen name="Safety" component={SafetyScreen} options={{ title: "Safety" }} />
+      <Stack.Screen name="Season" component={SeasonScreen} options={{ title: "Season stats" }} />
         <Stack.Screen
           name="Championship"
           component={ChampionshipScreen}
@@ -181,7 +183,7 @@ function AppContent() {
       <Stack.Screen
         name="Main"
         component={Main}
-        options={{ title: "RosterX" }}
+        options={{ title: "RosterzX" }}
       />
       <Stack.Screen
         name="PublicChampionships"
@@ -194,6 +196,7 @@ function AppContent() {
         initialParams={pendingJoin ? { code: pendingJoin } : undefined}
         options={{ title: "Join championship" }}
       />
+      <Stack.Screen name="Safety" component={SafetyScreen} options={{ title: "Safety" }} />
       <Stack.Screen name="Season" component={SeasonScreen} options={{ title: "Season stats" }} />
       <Stack.Screen
         name="Championship"

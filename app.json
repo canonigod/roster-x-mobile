@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "RosterX",
+    "name": "RosterzX",
     "slug": "roster-x-mobile",
     "version": "1.0.0",
     "orientation": "default",
@@ -16,19 +16,21 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "10"
+      "buildNumber": "11",
+      "usesAppleSignIn": true
     },
     "plugins": [
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose a photo for your RosterX profile or a player.",
+          "photosPermission": "Choose a photo for your RosterzX profile or a player.",
           "cameraPermission": false,
           "microphonePermission": false
         }
       ],
       "expo-sharing",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-apple-authentication"
     ],
     "splash": {
       "image": "./assets/logo.png",

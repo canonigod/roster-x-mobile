@@ -274,7 +274,7 @@ export function Brand() {
         style={{ width: 40, height: 40 }}
       />
       <Text style={[s.h2, { letterSpacing: 1 }]}>
-        ROSTER <Text style={{ color: colors.accentInk }}>X</Text>
+        ROSTER<Text style={{ color: colors.accentInk }}>zX</Text>
       </Text>
     </View>
   );

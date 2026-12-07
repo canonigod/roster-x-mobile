@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { Alert, Image, Text, View, Pressable } from "react-native";
+import { Alert, Image, Text, View, Pressable, Linking } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ChampionshipHistory } from "./championships/ChampionshipHistory";
 import { useFocusEffect } from "@react-navigation/native";
@@ -23,6 +23,7 @@ import {
   s,
   message,
 } from "../components/ui";
+import { deleteAccount } from "../lib/accountDeletion";
 export function ProfileScreen() {
   const { user } = useAuth();
   const [name, setName] = useState(user?.user_metadata.name || ""),
@@ -155,6 +156,12 @@ export function ProfileScreen() {
     } finally {
       setBusy(false);
     }
+  }
+  async function removeAccount() {
+    setBusy(true); setError("");
+    try { await deleteAccount(); }
+    catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
   }
   async function logout() {
     setBusy(true);
@@ -292,6 +299,12 @@ export function ProfileScreen() {
           </View>
         </>
       )}
+      <View style={s.card}><Text style={s.h2}>Help & privacy</Text><Button secondary title="Privacy policy" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/privacy").catch(e=>setError(message(e)));}}/><Button secondary title="Contact support" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/support").catch(e=>setError(message(e)));}}/></View>
+      <View style={s.card}>
+        <Text style={s.h2}>Delete account</Text>
+        <Text style={s.body}>Permanently delete your account, photos, saved match, rosters and championships you organize. Other organizers keep historical match results with your identity removed. This cannot be undone.</Text>
+        <Button title="Delete account" disabled={busy} onPress={() => Alert.alert("Permanently delete account?", "Your account and all the data you own will be permanently deleted. Apple accounts must authorize with Apple again.", [{ text: "Cancel", style: "cancel" }, { text: "Delete account", style: "destructive", onPress: () => void removeAccount() }])} />
+      </View>
       <Button
         secondary
         title="Sign out"
@@ -299,7 +312,7 @@ export function ProfileScreen() {
         onPress={() =>
           Alert.alert(
             "Sign out?",
-            "Your saved match will stay on this iPhone for this account.",
+            "Your account data stays synced. Sign in again to access it.",
             [
               { text: "Cancel", style: "cancel" },
               { text: "Sign out", onPress: () => void logout() },

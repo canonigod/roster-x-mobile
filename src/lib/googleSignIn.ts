@@ -51,7 +51,7 @@ export function consumeAuthCallback(url: string): Promise<boolean> {
 
 export async function signInWithGoogle(): Promise<boolean> {
   if (Constants.appOwnership === "expo") {
-    throw new Error("Google sign-in requires a RosterX development build or installed app. It is unavailable in Expo Go.");
+    throw new Error("Google sign-in requires a RosterzX development build or installed app. It is unavailable in Expo Go.");
   }
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
