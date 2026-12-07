@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { Alert, Image, Text, View, Pressable } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ChampionshipHistory } from "./championships/ChampionshipHistory";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   getProfile,
@@ -238,6 +239,7 @@ export function ProfileScreen() {
               {stats.total - stats.priority} non-priority
             </Text>
           </View>
+          <ChampionshipHistory />
           <View style={s.card}>
             <Text style={s.h2}>Matchday checklist</Text>
             {checklistLabels.map((label) => (

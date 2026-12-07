@@ -6,7 +6,7 @@
     "orientation": "default",
     "icon": "./assets/logo.png",
     "scheme": "rosterx",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "platforms": [
       "ios"
     ],

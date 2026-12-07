@@ -51,3 +51,8 @@ Production build `1.0.0 (4)` and its App Store Connect submission both finished 
 - [Upload](https://expo.dev/accounts/canonigod/projects/roster-x-mobile/submissions/afa8dc65-be22-4c0b-934e-24904be4ea2c)
 
 Includes Teams/Players management, up to five owned rosters, unassigned player pool, roster/player match selection, native iOS date calendar, saved-match Home/delete/24-hour expiry, and colored-circle pitch lineups with manual/automatic positions. Checks: 14 domain/Postgres tests, 31 UI tests, typecheck and iOS export; web companion has 150 passing tests plus lint/build. Hosted Supabase migration and rollback-only smoke checks passed. Apple processing is separate from upload success; App Review and public-release prerequisites above still apply. Device visual validation remains pending.
+
+
+## Usability fixes build 5
+
+Build `c0ea44f1-8ee5-4817-9458-87008b873beb` and submission `953afc69-5c19-4ed6-8697-c8dcb5570519` finished successfully. This uploaded the team management, calendar/time and lineup readability/goalkeeper fixes to App Store Connect. Public App Review is separate.
