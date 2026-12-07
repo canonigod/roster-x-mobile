@@ -17,6 +17,7 @@ import {
   createRoster,
   savePlayer,
 } from "../../lib/data";
+import { championshipSidesFromRoster } from "../../lib/match";
 import { choosePhoto } from "../../lib/photos";
 import { useAuth } from "../../lib/auth";
 import {
@@ -142,6 +143,7 @@ export function ChampionshipWizard() {
           ),
         );
         P(p);
+        if(r.length===1) RC(r[0].id);
       })
       .catch((e) => E(message(e)));
   }, []);
@@ -186,9 +188,29 @@ export function ChampionshipWizard() {
             }))
         : [],
     };
-    T([...teams, row]);
-    Target(String(teams.length));
+    const empty = roster ? teams.findIndex(t=>!t.roster_id && !t.players.length) : -1;
+    if(empty>=0){T(teams.map((team,index)=>index===empty?row:team));Target(String(empty));}
+    else {T([...teams,row]);Target(String(teams.length));}
   }
+  function splitRoster() {
+    try {
+      const roster=rosters.find(r=>r.id===rosterChoice);
+      if(!roster) throw Error("Choose your player roster first.");
+      const sides=championshipSidesFromRoster({id:roster.id,name:roster.name},players);
+      T(sides);Count(2);V({...settings,team_size:Math.ceil(sides.reduce((n,t)=>n+t.players.length,0)/2)});
+      F({...base,name:base.name.trim()||`${roster.name} Championship`,format:["single_final","two_leg","best_of","rivalry"].includes(base.format)?base.format:"single_final"});
+      creationPayload.current=null;E("");S(5);
+    }catch(e){E(message(e));}
+  }
+  const rosterQuickStart = draft ? null : <View style={s.card}>
+    <Text style={s.h2}>How do you want to create teams?</Text>
+    <Text style={s.muted}>A roster is your player pool. We’ll split its players into balanced Red and Blue teams. You don’t need two separate rosters.</Text>
+    <Select label="Player roster" value={rosterChoice} options={[{value:"",label:"Choose your roster"},...rosters.map(r=>({value:r.id,label:`${r.name} · ${players.filter(p=>p.teamId===r.id).length} players`}))]} onChange={RC}/>
+    <Select label="Quick championship format" value={base.format==="league"?"single_final":base.format} options={[{value:"single_final",label:"Single final"},{value:"best_of",label:"Best of 3"},{value:"two_leg",label:"Two legs"},{value:"rivalry",label:"Points rivalry"}]} onChange={format=>F({...base,format})}/>
+    <Button title="Auto-create two teams & review" disabled={!rosterChoice||busy} onPress={splitRoster}/>
+    <Button title="Choose teams manually" secondary disabled={busy} onPress={()=>{if(teams.length<2){T([{name:"Red",color:"#e55335",confirmed:true,players:[]},{name:"Blue",color:"#4b88ee",confirmed:true,players:[]}]);Count(2);}E("");S(2);}}/>
+    <Text style={s.muted}>Automatic uses player ratings to balance the teams. Manual lets you pick each side and its players.</Text>
+  </View>;
   function updateTeam(index: number, patch: any) {
     T(teams.map((t, i) => (i === index ? { ...t, ...patch } : t)));
   }
@@ -311,6 +333,7 @@ export function ChampionshipWizard() {
       <ErrorMessage error={error} />
       {step === 0 && (
         <>
+          {rosterQuickStart}
           {field("name", "Championship name")}
           <NumberField
             label="Number of teams (minimum 2)"
@@ -417,6 +440,7 @@ export function ChampionshipWizard() {
       )}
       {step === 2 && (
         <>
+          {rosterQuickStart}
           <Text style={s.muted}>
             {teams.length} of {teamCount} planned teams · Players are reused
             from your roster.
@@ -889,6 +913,7 @@ export function ChampionshipWizard() {
               {rules.duration_minutes} minutes · {rules.halves} halves ·{" "}
               {rules.points.win}/{rules.points.draw}/{rules.points.loss} points
             </Text>
+            <Button title="Review or edit team players" secondary onPress={()=>S(2)}/>
             {teams.map((t, i) => (
               <Text key={i} style={s.body}>
                 {t.name} · {t.players.length} players ·{" "}

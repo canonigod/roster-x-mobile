@@ -176,3 +176,12 @@ export function shareLines(game: Match): string[] {
     ]),
   ].filter(Boolean);
 }
+
+export function championshipSidesFromRoster(roster: {id:string;name:string}, players: Player[]) {
+  const rosterPlayers = players.filter(player => player.teamId === roster.id);
+  if (rosterPlayers.length < 2) throw new Error("Add at least two players to this roster first.");
+  return generateMatch(rosterPlayers, 2, [{name:"Red",color:"#e55335"},{name:"Blue",color:"#4b88ee"}]).map(team => ({
+    name: team.name, color: team.color, roster_id: roster.id, confirmed: true,
+    players: team.players.map(player => ({member_id:player.id,name:player.name,role:player.role,is_substitute:false})),
+  }));
+}

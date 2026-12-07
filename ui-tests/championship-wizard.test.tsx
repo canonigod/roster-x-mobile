@@ -198,3 +198,20 @@ test("two-team formats reject a third team before making a create request", asyn
   await screen.findByText(/This format needs exactly two teams/);
   expect(supabase.rpc).not.toHaveBeenCalled();
 });
+
+test('one roster with twelve players skips manual setup and publishes two six-player sides',async()=>{
+ (supabase.from as jest.Mock).mockImplementation((table:string)=>({select:()=>({order:()=>Promise.resolve({data:table==='teams'?[{id:'cpf',name:'CPF',owner_id:'owner'}]:Array.from({length:12},(_,i)=>({id:`player-${i}`,team_id:'cpf',name:`Player ${i}`,rating:5,role:'player'})),error:null})})}));
+ await render(<ChampionshipWizard/>);
+ await waitFor(()=>expect(screen.getByRole('button',{name:'Auto-create two teams & review'})).toBeEnabled());
+ await fireEvent.press(screen.getByRole('button',{name:'Auto-create two teams & review'}));
+ expect(await screen.findByText('CPF Championship')).toBeTruthy();expect(screen.getByText('Red · 6 players · confirmed')).toBeTruthy();expect(screen.getByText('Blue · 6 players · confirmed')).toBeTruthy();
+ await fireEvent.press(screen.getByRole('button',{name:'Publish championship'}));
+ await waitFor(()=>expect(supabase.rpc).toHaveBeenCalledWith('championship_create',expect.objectContaining({p_payload:expect.objectContaining({format:'single_final',teams:expect.arrayContaining([expect.objectContaining({name:'Red',roster_id:'cpf',confirmed:true}),expect.objectContaining({name:'Blue',roster_id:'cpf',confirmed:true})])})})));
+ const payload=(supabase.rpc as jest.Mock).mock.calls.find(([name])=>name==='championship_create')[1].p_payload;expect(payload.teams.map((t:any)=>t.players.length)).toEqual([6,6]);expect(new Set(payload.teams.flatMap((t:any)=>t.players.map((p:any)=>p.member_id))).size).toBe(12);
+});
+
+test('manual path creates two actual editable sides instead of only a planned count',async()=>{
+ await render(<ChampionshipWizard/>);
+ await fireEvent.press(await screen.findByRole('button',{name:'Choose teams manually'}));
+ expect(screen.getByText(/2 of 2 planned teams/)).toBeTruthy();
+});

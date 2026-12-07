@@ -116,3 +116,11 @@ test("strongest players are split across teams instead of repeatedly assigned to
     [17, 17],
   );
 });
+
+test('one twelve-player roster creates two confirmed six-player championship sides',async()=>{
+ const {championshipSidesFromRoster}=await import('../src/lib/match.ts');
+ const players=Array.from({length:12},(_,i)=>({id:`p${i}`,name:`Player ${i}`,rating:i%10,role:'player',teamId:'cpf'}));
+ const sides=championshipSidesFromRoster({id:'cpf',name:'CPF'},[...players,{id:'other',name:'Other',rating:5,role:'player',teamId:'other'}]);
+ assert.deepEqual(sides.map(t=>t.players.length),[6,6]);assert.equal(new Set(sides.flatMap(t=>t.players.map(p=>p.member_id))).size,12);assert.ok(sides.every(t=>t.confirmed&&t.roster_id==='cpf'));
+ assert.throws(()=>championshipSidesFromRoster({id:'empty',name:'Empty'},players),/two players/);
+});

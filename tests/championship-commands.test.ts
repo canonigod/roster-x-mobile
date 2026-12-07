@@ -78,3 +78,12 @@ test('best-of series games must start in order and one team cannot play concurre
  s=await command(db,id,'record_event',{match_id:s.matches[0].id,team_id:s.matches[0].home_team_id,kind:'goal'});let m=s.matches[0];s=await command(db,id,'end_match',{match_id:m.id,expected_version:m.version,confirm:true});s=await command(db,id,'start_match',{match_id:s.matches[1].id});assert.equal(s.matches[1].status,'first_half');
  }finally{await db.close();}
 });
+test('the same saved roster can supply both championship sides without duplicate player registration',async()=>{
+ const db=await championshipDb();try{
+ await identity(db);const roster:any=(await db.query("insert into public.teams(name,owner_id,owner_emails) values('CPF',$1,array['organizer@example.test']) returning id",[organizer])).rows[0];
+ const members:any[]=[];for(let i=0;i<12;i++)members.push((await db.query("insert into public.members(name,rating,role,team_id,owner_id) values($1,5,'player',$2,$3) returning id",[`Player ${i}`,roster.id,organizer])).rows[0]);
+ const teams=['Red','Blue'].map((name,i)=>({name,roster_id:roster.id,confirmed:true,players:members.slice(i*6,i*6+6).map(p=>({member_id:p.id}))}));
+ let s:any=(await db.query('select public.championship_create($1::jsonb) state',[JSON.stringify({name:'CPF Championship',format:'single_final',settings:{team_size:6},teams})])).rows[0].state;
+ assert.equal(s.teams.length,2);assert.equal(s.players.length,12);assert.equal(new Set(s.players.map((p:any)=>p.member_id)).size,12);s=await command(db,s.championship.id,'publish');assert.equal(s.matches.length,1);assert.notEqual(s.matches[0].home_team_id,s.matches[0].away_team_id);
+ }finally{await db.close();}
+});
