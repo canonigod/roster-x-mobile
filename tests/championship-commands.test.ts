@@ -87,3 +87,15 @@ test('the same saved roster can supply both championship sides without duplicate
  assert.equal(s.teams.length,2);assert.equal(s.players.length,12);assert.equal(new Set(s.players.map((p:any)=>p.member_id)).size,12);s=await command(db,s.championship.id,'publish');assert.equal(s.matches.length,1);assert.notEqual(s.matches[0].home_team_id,s.matches[0].away_team_id);
  }finally{await db.close();}
 });
+test('only organizer can permanently delete a championship, preserving base rosters and players and allowing safe retries',async()=>{
+ const db=await championshipDb();try{
+ await identity(db);let s=await setup(db);const id=s.championship.id;s=await command(db,id,'publish');s=await command(db,id,'start_match',{match_id:s.matches[0].id});s=await command(db,id,'record_event',{match_id:s.matches[0].id,kind:'goal',team_id:s.matches[0].home_team_id});
+ const base=(await db.query('select (select count(*) from public.teams) teams,(select count(*) from public.members) players')).rows[0];
+ await command(db,id,'grant_role',{user_id:other,role:'spectator'});await identity(db,other,'player@example.test');await assert.rejects(command(db,id,'delete_championship',{confirm:true}),/Only the organizer/);await identity(db);
+ await assert.rejects(command(db,id,'delete_championship',{}),/Confirm permanent/);await command(db,id,'cancel_championship');
+ const request=randomUUID();assert.deepEqual(await command(db,id,'delete_championship',{confirm:true},request),{deleted:true});assert.deepEqual(await command(db,id,'delete_championship',{confirm:true},request),{deleted:true});
+ for(const table of ['championships','championship_teams','championship_players','championship_matches','championship_events','championship_members','championship_requests'])assert.equal((await db.query(`select count(*)::int n from public.${table}`)).rows[0].n,0);
+ assert.deepEqual((await db.query('select (select count(*) from public.teams) teams,(select count(*) from public.members) players')).rows[0],base);
+ s=await setup(db);const completedId=s.championship.id;s=await command(db,completedId,'publish');s=await command(db,completedId,'start_match',{match_id:s.matches[0].id});s=await command(db,completedId,'record_event',{match_id:s.matches[0].id,kind:'goal',team_id:s.matches[0].home_team_id});s=await command(db,completedId,'end_match',{match_id:s.matches[0].id,expected_version:s.matches[0].version,confirm:true});assert.equal(s.championship.status,'completed');assert.deepEqual(await command(db,completedId,'delete_championship',{confirm:true}),{deleted:true});
+ }finally{await db.close();}
+});

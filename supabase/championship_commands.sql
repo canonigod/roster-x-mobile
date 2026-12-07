@@ -162,8 +162,15 @@ begin
   return public.championship_state(p_id);
  end if;
  select * into c from public.championships where id=p_id for update;
+ if not found and p_action='delete_championship' and coalesce((p_payload->>'confirm')::boolean,false) then return jsonb_build_object('deleted',true);end if;
  if not found or not public.championship_can_view(p_id) then raise exception 'Championship unavailable.' using errcode='42501';end if;
  isorg:=c.organizer_id=actor;
+ if p_action='delete_championship' then
+  if not isorg then raise exception 'Only the organizer can delete this championship.' using errcode='42501';end if;
+  if not coalesce((p_payload->>'confirm')::boolean,false) then raise exception 'Confirm permanent championship deletion.';end if;
+  delete from public.championships where id=p_id;
+  return jsonb_build_object('deleted',true);
+ end if;
  if p_action not in ('start_match','pause_match','resume_match','halftime','second_half','extra_time','penalties','record_event','edit_event','delete_event','end_match','confirm_team','set_roster','leave') and not isorg then raise exception 'Only the organizer can do that.' using errcode='42501';end if;
  if c.status='canceled' and p_action not in ('transfer_organizer','invite','grant_role') then raise exception 'This championship was canceled.';end if;
  if nullif(p_payload->>'match_id','') is not null then

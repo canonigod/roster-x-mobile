@@ -114,6 +114,7 @@ export function ChampionshipScreen() {
     if (state?.championship.logo_path)
       void photoUrl(state.championship.logo_path).then(Logo);
   }, [state?.championship.logo_path]);
+  const [deleted,Deleted]=useState(false);
   async function command(action: string, payload: any = {}, retry?: any) {
     if (inflight.current) return;
     if (pending && !retry) {
@@ -127,14 +128,8 @@ export function ChampionshipScreen() {
     const operation = retry || { action, payload, request: requestId() };
     try {
       await AsyncStorage.setItem(pendingKey, JSON.stringify(operation));
-      apply(
-        await championshipCommand(
-          id,
-          operation.action,
-          operation.payload,
-          operation.request,
-        ),
-      );
+      const result=await championshipCommand(id,operation.action,operation.payload,operation.request);
+      if((result as any).deleted) Deleted(true); else apply(result);
       await AsyncStorage.removeItem(pendingKey);
       P(undefined);
       N("Saved for everyone.");
@@ -172,6 +167,7 @@ export function ChampionshipScreen() {
         onChangeText={(v) => F({ ...form, [key]: v })}
       />
     );
+  if(deleted) return <Page><Text style={s.h1}>Championship deleted.</Text><Button title="Back to championships" onPress={()=>nav.navigate("PublicChampionships")}/></Page>;
   if (!state)
     return (
       <Page>
@@ -1514,6 +1510,7 @@ export function ChampionshipScreen() {
                   )
                 }
               />
+              <Button secondary title="Delete championship" disabled={busy} onPress={()=>Alert.alert("Delete championship permanently?","This removes its fixtures, results, statistics and invitations. Your saved rosters and players are kept.",[{text:"Keep championship",style:"cancel"},{text:"Delete championship",style:"destructive",onPress:()=>void command("delete_championship",{confirm:true})}])}/>
               <Button
                 secondary
                 title="Cancel championship"
