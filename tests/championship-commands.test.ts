@@ -102,3 +102,36 @@ test('only organizer can permanently delete a championship, preserving base rost
 test('unnamed drafts get a dynamic name and organizer edits can move a player without duplicating snapshots',async()=>{
  const db=await championshipDb();try{await identity(db);const p:any=(await db.query("insert into public.members(name,owner_id,rating,role) values('Player',$1,5,'player') returning id",[organizer])).rows[0];const payload={name:' ',teams:[{name:'Amber',players:[{member_id:p.id}]},{name:'Green',players:[]}],format:'single_final',request_id:randomUUID()};let s:any=(await db.query('select public.championship_create($1::jsonb) state',[JSON.stringify(payload)])).rows[0].state;assert.equal(s.championship.name,'Amber vs Green Championship');const pid=s.players[0].id;const teams=s.teams.map((t:any,i:number)=>({...t,players:i===1?[{member_id:p.id}]:[]}));s=await command(db,s.championship.id,'set_teams',{teams});assert.equal(s.players[0].id,pid);assert.equal(s.players[0].team_id,s.teams[1].id);assert.equal(s.players.length,1);s=await command(db,s.championship.id,'update_settings',{name:''});assert.equal(s.championship.name,'Amber vs Green Championship');}finally{await db.close();}
 });
+
+test('server finishes expired matches once and lets only the organizer add missed events', async () => {
+ const db = await championshipDb();
+ try {
+  const { readFile } = await import('node:fs/promises');
+  await db.exec("create schema app_private; create schema cron; create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'");
+  await db.exec(await readFile(new URL('../supabase/migrations/20261208024817_finish_championship_matches_on_timeout.sql', import.meta.url), 'utf8'));
+  const created = await setup(db);
+  const id = created.championship.id;
+  const published = await command(db,id,'publish');
+  const match = published.matches[0];
+  await command(db,id,'start_match',{match_id:match.id});
+  const sweep = () => db.query<{ count: number }>('select app_private.finish_expired_championship_matches() as count');
+  assert.equal((await sweep()).rows[0].count,0);
+  await db.query("update public.championship_matches set clock_started_at=now()-interval '41 minutes' where id=$1",[match.id]);
+  assert.equal((await sweep()).rows[0].count,0);
+  const paused = (await db.query<{ status: string }>('select status from public.championship_matches where id=$1',[match.id])).rows[0];
+  assert.equal(paused.status,'paused');
+  await command(db,id,'record_event',{match_id:match.id,team_id:match.home_team_id,kind:'goal'});
+  await command(db,id,'resume_match',{match_id:match.id});
+  assert.equal((await sweep()).rows[0].count,1);
+  assert.equal((await sweep()).rows[0].count,0);
+  const event = {match_id:match.id,team_id:match.home_team_id,kind:'goal'};
+  await command(db,id,'grant_role',{user_id:other,role:'scorekeeper',can_score:true});
+  await identity(db,other,'player@example.test');
+  await assert.rejects(command(db,id,'record_event',event),/organizer/);
+  await identity(db);
+  const corrected = await command(db,id,'record_event',event);
+  assert.equal(corrected.matches[0].home_score,2);
+  assert.equal(corrected.matches[0].clock_elapsed_seconds,2400);
+  assert.equal(corrected.events.filter((event: {kind: string}) => event.kind === 'match_completed').length,1);
+ } finally { await db.close(); }
+});

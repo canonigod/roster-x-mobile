@@ -708,7 +708,7 @@ export function ChampionshipScreen() {
                     />
                   ))}
               </View>
-              {liveStatuses.includes(m.status) && (
+              {(liveStatuses.includes(m.status) || (p.organizer && m.status === "completed")) && (
                 <>
                   <View style={s.row}>
                     {[m.home_team_id, m.away_team_id].map((id) => (
@@ -733,7 +733,7 @@ export function ChampionshipScreen() {
                   </View>
                   <Button
                     secondary
-                    title="Add card, penalty or substitution"
+                    title={m.status === "completed" ? "Add missed match event" : "Add card, penalty or substitution"}
                     disabled={busy}
                     onPress={() => {
                       Team(m.home_team_id);
@@ -744,6 +744,7 @@ export function ChampionshipScreen() {
                       T("event");
                     }}
                   />
+                  {liveStatuses.includes(m.status) && (<>
                   {value(
                     "home_penalties",
                     "Home shootout goals (if applicable)",
@@ -785,6 +786,7 @@ export function ChampionshipScreen() {
                       )
                     }
                   />
+                  </>)}
                 </>
               )}
               {p.organizer && (
