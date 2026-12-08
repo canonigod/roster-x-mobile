@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { AppState, Image, Text, View, useWindowDimensions } from "react-native";
+import { AppState, Text, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { loadCloudMatch, deleteCloudMatch } from "../lib/cloudMatch";
 import type { AppNavigation } from "../lib/navigation";
@@ -8,9 +8,8 @@ import type { Match } from "../lib/match";
 import { useAuth } from "../lib/auth";
 import { TwoPanePage } from "../components/TwoPanePage";
 import { MatchResult } from "../components/MatchResult";
-import { AdaptiveGrid, Brand, Busy, Button, Page, ErrorMessage, message, s } from "../components/ui";
+import { AdaptiveGrid, Busy, Button, Page, ErrorMessage, message, s } from "../components/ui";
 export function HomeScreen() {
-  const { width } = useWindowDimensions();
   const navigation = useNavigation<AppNavigation>(),
     { user } = useAuth();
   const [error,setError]=useState("");
@@ -43,25 +42,11 @@ export function HomeScreen() {
   if(saved) return <Page><ErrorMessage error={error}/><MatchResult game={saved}/><Button title="Delete saved match" secondary onPress={()=>{void deleteCloudMatch(user!.id).then(()=>setSaved(null)).catch(e=>setError(message(e)));}}/></Page>;
   return (
     <TwoPanePage primary={<>
-      <Brand />
       <View style={s.card}>
-        <Text style={s.eyebrow}>PICKUP GAME TEAM GENERATOR</Text>
-        <Text style={[s.h1, { fontSize: width < 380 ? 32 : 44 }]}>
-          FAIR TEAMS.{"\n"}MORE PLAY.
-        </Text>
-        <Text style={s.muted}>
-          Choose who's playing, add their skill ratings, and generate teams for
-          your pickup game. Review the lineups, share them with the group, and
-          get playing.
-        </Text>
+        <Text style={s.h1}>Pickup games</Text>
         <Button
           title="Generate teams →"
           onPress={() => navigation.navigate("CreateGame")}
-        />
-        <Image
-          source={require("../../assets/hero.png")}
-          style={{ aspectRatio: 1272 / 1440, width: "100%" }}
-          resizeMode="contain"
         />
       </View>
     </>} secondary={<View style={{ gap: 20 }}>

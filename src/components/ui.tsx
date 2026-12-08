@@ -266,14 +266,14 @@ export function ErrorMessage({ error }: { error: string }) {
     </Text>
   ) : null;
 }
-export function Brand() {
+export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <View style={s.row}>
       <Image
         source={require("../../assets/logo.png")}
-        style={{ width: 40, height: 40 }}
+        style={{ width: compact ? 28 : 40, height: compact ? 28 : 40 }}
       />
-      <Text style={[s.h2, { letterSpacing: 1 }]}>
+      <Text style={[compact ? s.label : s.h2, { letterSpacing: 1 }]}>
         ROSTER<Text style={{ color: colors.accentInk }}>zX</Text>
       </Text>
     </View>

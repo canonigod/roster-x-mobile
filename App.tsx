@@ -19,6 +19,7 @@ import { PlayerScreen } from "./src/screens/PlayerScreen";
 import { CreateGameScreen } from "./src/screens/CreateGameScreen";
 import { MatchScreen } from "./src/screens/MatchScreen";
 import {
+  Brand,
   Busy,
   Button,
   ErrorMessage,
@@ -183,7 +184,7 @@ function AppContent() {
       <Stack.Screen
         name="Main"
         component={Main}
-        options={{ title: "RosterzX" }}
+        options={{ title: "RosterzX", headerTitle: () => <Brand compact /> }}
       />
       <Stack.Screen
         name="PublicChampionships"
