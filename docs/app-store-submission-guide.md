@@ -199,3 +199,15 @@ App Privacy: an unpublished draft has been prepared in App Store Connect for nam
 The private App Review phone must not be reused for public support or any public EU trader contact. Public support is info@linkely.io. If Apple requires public trader details, review the requirement and provide appropriate public business contact information separately.
 
 Live backend verification also confirmed unauthenticated deletion is rejected and the deleted disposable account cannot upload a new photo with its old access token. Existing user accounts were not touched. Current checks: 65 native unit tests, 91 native UI tests, 209 web tests, native TypeScript and iOS bundle export, web lint and production build.
+
+## App Store Connect status for build 11
+
+Apple processed build 11, and it is attached to version 1.0.0. Apple accepted four iPhone screenshots showing the lineup, saved match, player roster, and championship. The listing description, keywords, and copyright were restored and passed Apple's submission validation.
+
+Apple's review check still requires three items in [App Store Connect](https://appstoreconnect.apple.com/apps/6843536053/distribution):
+
+1. **App Privacy.** Review the saved disclosure draft against the app's real data practices and select **Publish**.
+2. **App Information → Content Rights.** Complete the rights declaration. The bundled soccer artwork is original. The app can display photos uploaded by users, which are covered by the community rules.
+3. **Pricing and Availability.** Set the price to **Free** if that is the intended price and check the selected territories. Apple's current pricing API requires credentials unavailable to the signed-in CLI session.
+
+After those requirements are satisfied, choose **Add for Review**, then **Submit to App Review**. Manual release is selected. Before submitting, use build 11 on a physical iPhone to verify first sign-in with Hide My Email and Apple account deletion with a separate test account.
