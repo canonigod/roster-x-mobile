@@ -1,3 +1,4 @@
+import { useI18n } from "../../lib/i18n";
 import React, { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -5,6 +6,7 @@ import { Button, useChampionshipStyles, message, ErrorMessage } from "./ui";
 import { listChampionships, Row } from "../../lib/championships";
 import { pretty } from "./parts";
 export function ChampionshipHistory() {
+  const { t: tr } = useI18n();
   const s = useChampionshipStyles();
   const nav = useNavigation<any>(),
     [rows, R] = useState<Row[]>([]),
@@ -27,12 +29,10 @@ export function ChampionshipHistory() {
   );
   return (
     <View style={s.card}>
-      <Text style={s.h2}>Championship history</Text>
+      <Text style={s.h2}>{tr("Championship history")}</Text>
       <ErrorMessage error={error} />
       {!rows.length && (
-        <Text style={s.muted}>
-          Your championship appearances and titles will appear here.
-        </Text>
+        <Text style={s.muted}>{tr("Your championship appearances and titles will appear here.")}</Text>
       )}
       {rows.map((c) => (
         <View key={c.id}>
@@ -45,7 +45,7 @@ export function ChampionshipHistory() {
           </Text>
           <Button
             secondary
-            title={`View ${c.name}`}
+            title={tr("View {value0}", {value0: (c.name)})}
             onPress={() => nav.navigate("Championship", { id: c.id })}
           />
         </View>

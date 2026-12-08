@@ -1,3 +1,4 @@
+import { useI18n } from "../lib/i18n";
 import React, { useCallback, useState } from "react";
 import { Alert, Image, Text, View, Pressable, Linking } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -25,6 +26,7 @@ import {
 } from "../components/ui";
 import { deleteAccount } from "../lib/accountDeletion";
 export function ProfileScreen() {
+  const { t: tr } = useI18n();
   const { user } = useAuth();
   const [name, setName] = useState(user?.user_metadata.name || ""),
     [phone, setPhone] = useState(""),
@@ -122,7 +124,7 @@ export function ProfileScreen() {
       setAvatarPath(path);
       setPhoto(null);
       setAvatar(await photoUrl(path));
-      setNotice("Profile saved.");
+      setNotice(tr("Profile saved."));
     } catch (e) {
       setError(message(e));
     } finally {
@@ -134,7 +136,7 @@ export function ProfileScreen() {
     setNotice("");
     if (!currentPassword || password.length < 6 || password !== confirm) {
       setError(
-        "Enter your current password and matching new passwords of at least 6 characters.",
+        tr("Enter your current password and matching new passwords of at least 6 characters."),
       );
       return;
     }
@@ -150,7 +152,7 @@ export function ProfileScreen() {
       setCurrentPassword("");
       setPassword("");
       setConfirm("");
-      setNotice("Password updated.");
+      setNotice(tr("Password updated."));
     } catch (e) {
       setError(message(e));
     } finally {
@@ -195,7 +197,7 @@ export function ProfileScreen() {
   if (loading) return <Busy />;
   return (
     <Page>
-      <Text style={s.h1}>Your profile</Text>
+      <Text style={s.h1}>{tr("Your profile")}</Text>
       <ErrorMessage error={error} />
       {notice && (
         <Text accessibilityLiveRegion="polite" style={s.body}>
@@ -203,7 +205,7 @@ export function ProfileScreen() {
         </Text>
       )}
       {!loaded ? (
-        <Button title="Try again" onPress={() => setReload((n) => n + 1)} />
+        <Button title={tr("Try again")} onPress={() => setReload((n) => n + 1)} />
       ) : (
         <>
           <View style={s.card}>
@@ -216,25 +218,25 @@ export function ProfileScreen() {
             <Text style={s.muted}>{user!.email}</Text>
             <Button
               secondary
-              title="Choose profile photo"
+              title={tr("Choose profile photo")}
               onPress={() => void pick()}
               disabled={busy}
             />
             <Field
-              label="Name"
+              label={tr("Name")}
               value={name}
               onChangeText={setName}
               editable={!busy}
             />
             <Field
-              label="Phone number"
+              label={tr("Phone number")}
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
               editable={!busy}
             />
             <Button
-              title="Save profile"
+              title={tr("Save profile")}
               busy={busy}
               onPress={() => void save()}
             />
@@ -242,13 +244,12 @@ export function ProfileScreen() {
           <View style={s.card}>
             <Text style={s.h2}>{stats.team || "Your team"}</Text>
             <Text style={s.body}>
-              {stats.total} players · {stats.priority} priority ·{" "}
-              {stats.total - stats.priority} non-priority
-            </Text>
+              {stats.total}{tr(" players · ")}{stats.priority}{tr(" priority ·")}{" "}
+              {stats.total - stats.priority}{tr(" non-priority")}</Text>
           </View>
           <ChampionshipHistory />
           <View style={s.card}>
-            <Text style={s.h2}>Matchday checklist</Text>
+            <Text style={s.h2}>{tr("Matchday checklist")}</Text>
             {checklistLabels.map((label) => (
               <Pressable
                 key={label}
@@ -268,30 +269,30 @@ export function ProfileScreen() {
             ))}
           </View>
           <View style={s.card}>
-            <Text style={s.h2}>Change password</Text>
+            <Text style={s.h2}>{tr("Change password")}</Text>
             <Field
-              label="Current password"
+              label={tr("Current password")}
               value={currentPassword}
               onChangeText={setCurrentPassword}
               secureTextEntry
               editable={!busy}
             />
             <Field
-              label="New password"
+              label={tr("New password")}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
               editable={!busy}
             />
             <Field
-              label="Confirm new password"
+              label={tr("Confirm new password")}
               value={confirm}
               onChangeText={setConfirm}
               secureTextEntry
               editable={!busy}
             />
             <Button
-              title="Update password"
+              title={tr("Update password")}
               secondary
               busy={busy}
               onPress={() => void changePassword()}
@@ -299,20 +300,20 @@ export function ProfileScreen() {
           </View>
         </>
       )}
-      <View style={s.card}><Text style={s.h2}>Help & privacy</Text><Button secondary title="Privacy policy" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/privacy").catch(e=>setError(message(e)));}}/><Button secondary title="Contact support" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/support").catch(e=>setError(message(e)));}}/></View>
+      <View style={s.card}><Text style={s.h2}>{tr("Help & privacy")}</Text><Button secondary title={tr("Privacy policy")} onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/privacy").catch(e=>setError(message(e)));}}/><Button secondary title={tr("Contact support")} onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/support").catch(e=>setError(message(e)));}}/></View>
       <View style={s.card}>
-        <Text style={s.h2}>Delete account</Text>
-        <Text style={s.body}>Permanently delete your account, photos, saved match, rosters and championships you organize. Other organizers keep historical match results with your identity removed. This cannot be undone.</Text>
-        <Button title="Delete account" disabled={busy} onPress={() => Alert.alert("Permanently delete account?", "Your account and all the data you own will be permanently deleted. Apple accounts must authorize with Apple again.", [{ text: "Cancel", style: "cancel" }, { text: "Delete account", style: "destructive", onPress: () => void removeAccount() }])} />
+        <Text style={s.h2}>{tr("Delete account")}</Text>
+        <Text style={s.body}>{tr("Permanently delete your account, photos, saved match, rosters and championships you organize. Other organizers keep historical match results with your identity removed. This cannot be undone.")}</Text>
+        <Button title={tr("Delete account")} disabled={busy} onPress={() => Alert.alert(tr("Permanently delete account?"), tr("Your account and all the data you own will be permanently deleted. Apple accounts must authorize with Apple again."), [{ text: "Cancel", style: "cancel" }, { text: "Delete account", style: "destructive", onPress: () => void removeAccount() }])} />
       </View>
       <Button
         secondary
-        title="Sign out"
+        title={tr("Sign out")}
         disabled={busy}
         onPress={() =>
           Alert.alert(
-            "Sign out?",
-            "Your account data stays synced. Sign in again to access it.",
+            tr("Sign out?"),
+            tr("Your account data stays synced. Sign in again to access it."),
             [
               { text: "Cancel", style: "cancel" },
               { text: "Sign out", onPress: () => void logout() },

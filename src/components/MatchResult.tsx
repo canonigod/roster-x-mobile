@@ -1,3 +1,4 @@
+import { useI18n } from "../lib/i18n";
 import React, { useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { captureRef, releaseCapture } from "react-native-view-shot";
@@ -15,6 +16,7 @@ export function MatchResult({
   onSave?: () => Promise<void>;
   onBack?: () => void;
 }) {
+  const { t: tr } = useI18n();
   const [tab,setTab]=useState("details");
   const image = useRef<React.ComponentRef<typeof View>>(null),
     [busy, setBusy] = useState(false),
@@ -27,7 +29,7 @@ export function MatchResult({
     let uri: string | undefined;
     try {
       if (!(await Sharing.isAvailableAsync()))
-        throw new Error("Image sharing is unavailable on this device.");
+        throw new Error(tr("Image sharing is unavailable on this device."));
       uri = await captureRef(image, {
         format: "png",
         quality: 1,
@@ -61,7 +63,7 @@ export function MatchResult({
   return (
     <View style={{ gap: 20 }}>
       <ErrorMessage error={error} />
-      <Choices label="Match view" value={tab} options={[{label:"Details",value:"details"},{label:"Lineup",value:"lineup"}]} onChange={setTab}/>
+      <Choices label={tr("Match view")} value={tab} options={[{label:tr("Details"),value:"details"},{label:tr("Lineup"),value:"lineup"}]} onChange={setTab}/>
       <View
         testID="lineup-image"
         ref={image}
@@ -77,11 +79,11 @@ export function MatchResult({
         ]}
       >
         <Brand />
-        <Text style={s.eyebrow}>FAIR TEAMS. MORE PLAY.</Text>
-        <Text style={s.h1}>Match Details</Text>
-        {game.rosterName && <Text style={s.muted}>Roster: {game.rosterName}</Text>}
+        <Text style={s.eyebrow}>{tr("FAIR TEAMS. MORE PLAY.")}</Text>
+        <Text style={s.h1}>{tr("Match Details")}</Text>
+        {game.rosterName && <Text style={s.muted}>{tr("Roster: ")}{game.rosterName}</Text>}
         <View style={[s.row,{justifyContent:"center",paddingVertical:20,borderRadius:20,backgroundColor:"#2c1c1c"}]}>
-          {game.teams.map((team,i)=><React.Fragment key={i}>{i>0&&<Text style={s.eyebrow}>VS</Text>}<View style={{alignItems:"center",gap:8,maxWidth:150}}><View style={{width:44,height:44,borderRadius:22,backgroundColor:team.color,borderWidth:2,borderColor:"#ffffff88"}}/><Text style={[s.h2,{textAlign:"center"}]}>{team.name}</Text></View></React.Fragment>)}
+          {game.teams.map((team,i)=><React.Fragment key={i}>{i>0&&<Text style={s.eyebrow}>{tr("VS")}</Text>}<View style={{alignItems:"center",gap:8,maxWidth:150}}><View style={{width:44,height:44,borderRadius:22,backgroundColor:team.color,borderWidth:2,borderColor:"#ffffff88"}}/><Text style={[s.h2,{textAlign:"center"}]}>{team.name}</Text></View></React.Fragment>)}
         </View>
         {shareLines({ ...game, teams: [] }).map((line, i) => (
           <Text key={i} style={i === 0 ? s.h2 : s.body}>
@@ -102,7 +104,7 @@ export function MatchResult({
                     borderColor: "#858c99",
                   }}
                 />
-                <Text style={[s.h2, { flex: 1 }]}>Team {team.name}</Text>
+                <Text style={[s.h2, { flex: 1 }]}>{tr("Team ")}{team.name}</Text>
               </View>
               {tab === "lineup" ? <PitchLineup team={team} /> : team.players.map((player, j) => (
                 <View
@@ -120,7 +122,7 @@ export function MatchResult({
                   <Text style={[s.body, { flex: 1 }]}>{player.name}</Text>
                   <Text style={[s.muted, { flex: 1, textAlign: "right" }]}>
                     {player.matchPosition || player.role || "player"}
-                    {player.availabilityStatus === "late" ? " · Late" : ""}
+                    {player.availabilityStatus === "late" ? tr(" · Late") : ""}
                   </Text>
                 </View>
               ))}
@@ -129,14 +131,14 @@ export function MatchResult({
         </AdaptiveGrid>
       </View>
       <Button
-        title="Share lineup image"
+        title={tr("Share lineup image")}
         busy={busy}
         disabled={!ready}
         onPress={() => void share()}
       />
       {onSave && (
         <Button
-          title="Save game"
+          title={tr("Save game")}
           secondary
           busy={busy}
           onPress={() => void save()}
@@ -144,7 +146,7 @@ export function MatchResult({
       )}
       {onBack && (
         <Button
-          title="Back to players"
+          title={tr("Back to players")}
           secondary
           disabled={busy}
           onPress={onBack}
@@ -155,6 +157,7 @@ export function MatchResult({
 }
 
 function PitchLineup({ team }: { team: Match["teams"][number] }) {
+  const { t: tr } = useI18n();
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState(300);
   const columns = Math.max(1, Math.min(6, Math.floor(width / 76)));
@@ -163,7 +166,7 @@ function PitchLineup({ team }: { team: Match["teams"][number] }) {
   const markerInk = ["#ffff00", "#ffffff", "#ffa500", "#00ffff", "#808080", "#ff0000"]
     .includes(team.color.toLowerCase()) ? "#101112" : "#fff";
   return (
-    <View accessibilityLabel={`${team.name} pitch lineup`} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{
+    <View accessibilityLabel={tr("{value0} pitch lineup", {value0: (team.name)})} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{
       height: pitchHeight, backgroundColor: "#173b2a", borderRadius: 16,
       borderWidth: 2, borderColor: "#a5c5a8", position: "relative", marginVertical: 12,
     }}>

@@ -4,6 +4,7 @@ export type Player = {
   id: string;
   name: string;
   rating: number;
+  privateRating?: boolean;
   role: string;
   matchPosition?: string;
   teamId?: string | null;

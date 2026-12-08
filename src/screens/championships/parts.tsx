@@ -1,3 +1,4 @@
+import { getLocale, translate, useI18n } from "../../lib/i18n";
 import React from "react";
 import { GameDatePicker } from "../../components/GameDatePicker";
 import { GameTimePicker } from "../../components/GameTimePicker";
@@ -45,13 +46,14 @@ export function Select({
   options: { label: string; value: string }[];
   onChange: (v: string) => void;
 }) {
+  const { t: tr } = useI18n();
   const s = useChampionshipStyles();
   const [open, setOpen] = React.useState(false);
   return (
     <>
       <Button
         secondary
-        title={`${label}: ${options.find((o) => o.value === value)?.label || value || "Choose"}`}
+        title={`${label}: ${options.find((o) => o.value === value)?.label || value || tr("Choose")}`}
         onPress={() => setOpen(true)}
       />
       <Modal
@@ -87,7 +89,7 @@ export function Select({
                 </Pressable>
               ))}
             </ScrollView>
-            <Button title="Done" onPress={() => setOpen(false)} />
+            <Button title={tr("Done")} onPress={() => setOpen(false)} />
           </View>
         </View>
       </Modal>
@@ -112,7 +114,7 @@ export function NumberField({
     />
   );
 }
-export const pretty = (v: unknown) => String(v ?? "").replace(/_/g, " ");
+export const pretty = (v: unknown) => translate(String(v ?? "").replace(/_/g, " "));
 export function DateTimeField({
   label,
   value,
@@ -124,6 +126,7 @@ export function DateTimeField({
   onChange: (v: string) => void;
   optional?: boolean;
 }) {
+  const { t: tr } = useI18n();
   const s = useChampionshipStyles(),
     [open, Open] = React.useState(false),
     [day, Day] = React.useState(""),
@@ -143,7 +146,7 @@ export function DateTimeField({
     <>
       <Button
         secondary
-        title={`${label}: ${value && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleString() : "Choose date and time"}`}
+        title={`${label}: ${value && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleString(getLocale()) : tr("Choose date and time")}`}
         onPress={show}
       />
       <Modal
@@ -173,17 +176,15 @@ export function DateTimeField({
           >
             <ScrollView contentContainerStyle={{ gap: 20 }}>
               <Text style={s.h2}>{label}</Text>
-              <Text style={s.muted}>
-                Times shown in your device’s local time.
-              </Text>
+              <Text style={s.muted}>{tr("Times shown in your device’s local time.")}</Text>
               <GameDatePicker value={day} onChange={Day} />
               <GameTimePicker
-                label="Kickoff time"
+                label={tr("Kickoff time")}
                 value={time}
                 onChange={Time}
               />
               <Button
-                title="Confirm date & time"
+                title={tr("Confirm date & time")}
                 onPress={() => {
                   onChange(new Date(`${day}T${time}:00`).toISOString());
                   Open(false);
@@ -192,14 +193,14 @@ export function DateTimeField({
               {optional && (
                 <Button
                   secondary
-                  title="Clear date"
+                  title={tr("Clear date")}
                   onPress={() => {
                     onChange("");
                     Open(false);
                   }}
                 />
               )}
-              <Button secondary title="Cancel" onPress={() => Open(false)} />
+              <Button secondary title={tr("Cancel")} onPress={() => Open(false)} />
             </ScrollView>
           </View>
         </View>

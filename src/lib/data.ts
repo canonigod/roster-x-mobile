@@ -19,8 +19,12 @@ const check = <T>(result: { data: T; error: { message: string } | null }) => {
   if (result.error) throw new Error(result.error.message);
   return result.data;
 };
-export async function getRosters(userId: string, _email?: string): Promise<Roster[]> {
+export async function getRosters(userId: string, _email?: string, manageOnly = false): Promise<Roster[]> {
   const rows = check(await supabase.from("teams").select("*").order("created_at")) || [];
+  if (manageOnly) {
+    const restricted = new Set(check(await supabase.rpc("roster_sharing", {p_action: "organizer_rosters"})) || []);
+    return rows.filter(row => !restricted.has(row.id));
+  }
   return rows.sort((a, b) => Number(b.owner_id === userId) - Number(a.owner_id === userId));
 }
 export async function getRoster(userId: string, email?: string): Promise<Roster | null> {
@@ -84,8 +88,14 @@ async function playerRows(rows: any[]): Promise<Player[]> {
     status: row.status, avatar: await photoUrl(row.avatar_path),
   })));
 }
-export async function getAllPlayers(_userId?: string): Promise<Player[]> {
-  return playerRows(check(await supabase.from("members").select("*").order("name")) || []);
+export async function getAllPlayers(_userId?: string, forMatch = false): Promise<Player[]> {
+  const players = await playerRows(check(await supabase.from("members").select("*").order("name")) || []);
+  if (!forMatch) return players;
+  const shared = check(await supabase.rpc("roster_match_players")) || [];
+  return [...players, ...shared.map((row: {id: string; team_id: string; name: string; role: string}) => ({
+    id: row.id, teamId: row.team_id, name: row.name, role: row.role, rating: 0, privateRating: true,
+  }))];
+
 }
 export async function getPlayers(teamId: string | null): Promise<Player[]> {
   const query = supabase.from("members").select("*");

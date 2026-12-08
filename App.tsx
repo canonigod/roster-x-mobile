@@ -32,11 +32,14 @@ import { ChampionshipScreen } from "./src/screens/championships/ChampionshipScre
 import { ChampionshipWizard } from "./src/screens/championships/ChampionshipWizard";
 import { SeasonScreen } from "./src/screens/championships/SeasonScreen";
 import { SafetyScreen } from "./src/screens/SafetyScreen";
+import { I18nProvider, useI18n } from "./src/lib/i18n";
+import { LanguagePicker } from "./src/components/LanguagePicker";
 const Stack = createNativeStackNavigator<RootStack>();
 const Tabs = createBottomTabNavigator();
 const NativeTabs =
   Platform.OS === "ios" ? createNativeBottomTabNavigator() : null;
 function Main() {
+  const { t } = useI18n();
   if (NativeTabs) {
     return (
       <NativeTabs.Navigator
@@ -45,27 +48,40 @@ function Main() {
         <NativeTabs.Screen
           name="Home"
           component={HomeScreen}
-          options={{ tabBarIcon: { type: "sfSymbol", name: "house" } }}
+          options={{
+            title: t("Home"),
+            tabBarIcon: { type: "sfSymbol", name: "house" },
+          }}
         />
         <NativeTabs.Screen
           name="Teams"
           component={TeamsScreen}
-          options={{ tabBarIcon: { type: "sfSymbol", name: "shield" } }}
+          options={{
+            title: t("Teams"),
+            tabBarIcon: { type: "sfSymbol", name: "shield" },
+          }}
         />
         <NativeTabs.Screen
           name="Players"
           component={RosterScreen}
-          options={{ tabBarIcon: { type: "sfSymbol", name: "person.3" } }}
+          options={{
+            title: t("Players"),
+            tabBarIcon: { type: "sfSymbol", name: "person.3" },
+          }}
         />
         <NativeTabs.Screen
           name="Championships"
           component={ChampionshipsScreen}
-          options={{ tabBarIcon: { type: "sfSymbol", name: "trophy" } }}
+          options={{
+            title: t("Championships"),
+            tabBarIcon: { type: "sfSymbol", name: "trophy" },
+          }}
         />
         <NativeTabs.Screen
           name="Profile"
           component={ProfileScreen}
           options={{
+            title: t("Profile"),
             tabBarIcon: { type: "sfSymbol", name: "person.crop.circle" },
           }}
         />
@@ -87,15 +103,36 @@ function Main() {
         tabBarItemStyle: { paddingVertical: 10 },
       }}
     >
-      <Tabs.Screen name="Home" component={HomeScreen} />
-      <Tabs.Screen name="Teams" component={TeamsScreen} />
-      <Tabs.Screen name="Players" component={RosterScreen} />
-      <Tabs.Screen name="Championships" component={ChampionshipsScreen} />
-      <Tabs.Screen name="Profile" component={ProfileScreen} />
+      <Tabs.Screen
+        options={{ title: t("Home") }}
+        name="Home"
+        component={HomeScreen}
+      />
+      <Tabs.Screen
+        options={{ title: t("Teams") }}
+        name="Teams"
+        component={TeamsScreen}
+      />
+      <Tabs.Screen
+        options={{ title: t("Players") }}
+        name="Players"
+        component={RosterScreen}
+      />
+      <Tabs.Screen
+        options={{ title: t("Championships") }}
+        name="Championships"
+        component={ChampionshipsScreen}
+      />
+      <Tabs.Screen
+        options={{ title: t("Profile") }}
+        name="Profile"
+        component={ProfileScreen}
+      />
     </Tabs.Navigator>
   );
 }
 function AppContent() {
+  const { t } = useI18n();
   const { user, loading, recovery, error } = useAuth();
   const [browsePublic, setBrowsePublic] = useState(false);
   const [pendingJoin, setPendingJoin] = useState<string>();
@@ -114,10 +151,11 @@ function AppContent() {
   if (!configured)
     return (
       <Page standalone>
-        <Text style={s.h1}>RosterzX setup</Text>
+        <Text style={s.h1}>{t("RosterzX setup")}</Text>
         <Text style={s.body}>
-          Add the public Supabase URL and publishable key to .env.local, then
-          restart Expo.
+          {t(
+            "Add the public Supabase URL and publishable key to .env.local, then restart Expo.",
+          )}
         </Text>
       </Page>
     );
@@ -130,7 +168,7 @@ function AppContent() {
         <View style={{ padding: 16, backgroundColor: colors.canvas }}>
           <Button
             secondary
-            title="Browse public championships"
+            title={t("Browse public championships")}
             onPress={() => setBrowsePublic(true)}
           />
         </View>
@@ -145,7 +183,7 @@ function AppContent() {
           headerRight: () => (
             <Button
               secondary
-              title="Sign in"
+              title={t("Sign in")}
               onPress={() => setBrowsePublic(false)}
             />
           ),
@@ -154,19 +192,27 @@ function AppContent() {
         <Stack.Screen
           name="PublicChampionships"
           component={ChampionshipsScreen}
-          options={{ title: "Championships" }}
+          options={{ title: t("Championships") }}
         />
         <Stack.Screen
           name="ChampionshipJoin"
           component={ChampionshipsScreen}
-          options={{ title: "Join championship" }}
+          options={{ title: t("Join championship") }}
         />
-        <Stack.Screen name="Safety" component={SafetyScreen} options={{ title: "Safety" }} />
-      <Stack.Screen name="Season" component={SeasonScreen} options={{ title: "Season stats" }} />
+        <Stack.Screen
+          name="Safety"
+          component={SafetyScreen}
+          options={{ title: t("Safety") }}
+        />
+        <Stack.Screen
+          name="Season"
+          component={SeasonScreen}
+          options={{ title: t("Season stats") }}
+        />
         <Stack.Screen
           name="Championship"
           component={ChampionshipScreen}
-          options={{ title: "Championship" }}
+          options={{ title: t("Championship") }}
         />
       </Stack.Navigator>
     );
@@ -184,81 +230,107 @@ function AppContent() {
       <Stack.Screen
         name="Main"
         component={Main}
-        options={{ title: "RosterzX", headerTitle: () => <Brand compact /> }}
+        options={{ title: t("RosterzX"), headerTitle: () => <Brand compact /> }}
       />
       <Stack.Screen
         name="PublicChampionships"
         component={ChampionshipsScreen}
-        options={{ title: "Championships" }}
+        options={{ title: t("Championships") }}
       />
       <Stack.Screen
         name="ChampionshipJoin"
         component={ChampionshipsScreen}
         initialParams={pendingJoin ? { code: pendingJoin } : undefined}
-        options={{ title: "Join championship" }}
+        options={{ title: t("Join championship") }}
       />
-      <Stack.Screen name="Safety" component={SafetyScreen} options={{ title: "Safety" }} />
-      <Stack.Screen name="Season" component={SeasonScreen} options={{ title: "Season stats" }} />
+      <Stack.Screen
+        name="Safety"
+        component={SafetyScreen}
+        options={{ title: t("Safety") }}
+      />
+      <Stack.Screen
+        name="Season"
+        component={SeasonScreen}
+        options={{ title: t("Season stats") }}
+      />
       <Stack.Screen
         name="Championship"
         component={ChampionshipScreen}
-        options={{ title: "Championship" }}
+        options={{ title: t("Championship") }}
       />
       <Stack.Screen
         name="ChampionshipWizard"
         component={ChampionshipWizard}
-        options={{ title: "Create championship" }}
+        options={{ title: t("Create championship") }}
       />
       <Stack.Screen
         name="CreateGame"
         component={CreateGameScreen}
-        options={{ title: "Create a game", headerBackButtonMenuEnabled: false }}
+        options={{
+          title: t("Create a game"),
+          headerBackButtonMenuEnabled: false,
+        }}
       />
       <Stack.Screen
         name="Match"
         component={MatchScreen}
-        options={{ title: "Match details" }}
+        options={{ title: t("Match details") }}
       />
       <Stack.Screen
         name="Player"
         component={PlayerScreen}
-        options={{ title: "Your roster" }}
+        options={{ title: t("Your roster") }}
       />
     </Stack.Navigator>
   );
 }
+function LocalizedApp() {
+  const { isRTL } = useI18n();
+  return (
+    <View style={{ flex: 1, direction: isRTL ? "rtl" : "ltr" }}>
+      <StatusBar style="light" />
+      <AuthProvider>
+        <View style={{ flex: 1 }}>
+          <NavigationContainer
+            direction={isRTL ? "rtl" : "ltr"}
+            linking={{
+              prefixes: ["rosterx://"],
+              config: {
+                screens: {
+                  PublicChampionships: "championships",
+                  Season: "championships/season",
+                  Championship: "championship/:id",
+                  ChampionshipJoin: "join/:code",
+                },
+              },
+            }}
+            theme={{
+              ...DarkTheme,
+              colors: {
+                ...DarkTheme.colors,
+                background: colors.canvas,
+                card: colors.surface,
+                text: colors.ink,
+                primary: colors.accentInk,
+                border: colors.line,
+              },
+            }}
+          >
+            <AppContent />
+          </NavigationContainer>
+        </View>
+        <LanguagePicker />
+      </AuthProvider>
+    </View>
+  );
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
-      <AuthProvider>
-        <NavigationContainer
-          linking={{
-            prefixes: ["rosterx://"],
-            config: {
-              screens: {
-                PublicChampionships: "championships",
-                Season: "championships/season",
-                Championship: "championship/:id",
-                ChampionshipJoin: "join/:code",
-              },
-            },
-          }}
-          theme={{
-            ...DarkTheme,
-            colors: {
-              ...DarkTheme.colors,
-              background: colors.canvas,
-              card: colors.surface,
-              text: colors.ink,
-              primary: colors.accentInk,
-              border: colors.line,
-            },
-          }}
-        >
-          <AppContent />
-        </NavigationContainer>
-      </AuthProvider>
+      <I18nProvider>
+        <LocalizedApp />
+      </I18nProvider>
     </SafeAreaProvider>
   );
 }

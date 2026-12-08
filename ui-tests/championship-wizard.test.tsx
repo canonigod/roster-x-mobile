@@ -72,7 +72,7 @@ beforeEach(() => {
         }),
     }),
   }));
-  (supabase.rpc as jest.Mock).mockResolvedValue({ data: saved, error: null });
+  (supabase.rpc as jest.Mock).mockImplementation(async name => ({ data: name === "roster_match_players" ? [] : saved, error: null }));
 });
 async function teams() {
   await render(<ChampionshipWizard />);
@@ -196,7 +196,7 @@ test("two-team formats reject a third team before making a create request", asyn
     screen.getByRole("button", { name: "Publish championship" }),
   );
   await screen.findByText(/This format needs exactly two teams/);
-  expect(supabase.rpc).not.toHaveBeenCalled();
+  expect((supabase.rpc as jest.Mock).mock.calls.filter(([name]) => name !== "roster_match_players")).toHaveLength(0);
 });
 
 test('one roster with twelve players skips manual setup and publishes two six-player sides',async()=>{

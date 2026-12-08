@@ -1,3 +1,5 @@
+import { balanceSharedRoster } from "../../lib/rosterSharing";
+import { useI18n } from "../../lib/i18n";
 import React, { useEffect, useState, useRef } from "react";
 import { Text, View, Modal, ScrollView, Share, TextInput } from "react-native";
 import { GameTimePicker } from "../../components/GameTimePicker";
@@ -39,6 +41,7 @@ const formats = [
   "custom",
 ];
 export function ChampionshipWizard() {
+  const { t: tr } = useI18n();
   const s = useChampionshipStyles();
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const teamNameRefs = useRef<Record<number, React.ElementRef<typeof TextInput> | null>>({});
@@ -143,15 +146,9 @@ export function ChampionshipWizard() {
         .catch((e) => E(message(e)));
   }, [route.params?.id]);
   useEffect(() => {
-    Promise.all([getRosters(user!.id), getAllPlayers()])
+    Promise.all([getRosters(user!.id), getAllPlayers(undefined, true)])
       .then(([r, p]) => {
-        R(
-          r.filter(
-            (t) =>
-              t.owner_id === user?.id ||
-              t.owner_emails?.includes(user?.email || ""),
-          ),
-        );
+        R(r);
         P(p);
         if(r.length===1) RC(r[0].id);
       })
@@ -202,24 +199,31 @@ export function ChampionshipWizard() {
     if(empty>=0){T(teams.map((team,index)=>index===empty?row:team));Target(String(empty));}
     else {T([...teams,row]);Target(String(teams.length));}
   }
-  function splitRoster() {
+  async function splitRoster() {
     try {
       const roster=rosters.find(r=>r.id===rosterChoice);
       if(!roster) throw Error("Choose your player roster first.");
+      const pool = players.filter(player => player.teamId === roster.id);
       const sides=championshipSidesFromRoster({id:roster.id,name:roster.name},players);
+      if (pool.some(player => player.privateRating)) {
+        const groups = await balanceSharedRoster(pool, 2);
+        sides.forEach((side, index) => {
+          side.players = groups[index].map(player => ({ member_id: player.id, name: player.name, role: player.role, is_substitute: false }));
+        });
+      }
       T(sides);Count(2);V({...settings,team_size:Math.ceil(sides.reduce((n,t)=>n+t.players.length,0)/2)});
       F({...base,format:["single_final","two_leg","best_of","rivalry"].includes(base.format)?base.format:"single_final"});
       creationPayload.current=null;E("");S(5);
     }catch(e){E(message(e));}
   }
   const rosterQuickStart = draft ? null : <View style={s.card}>
-    <Text style={s.h2}>How do you want to create teams?</Text>
-    <Text style={s.muted}>A roster is your player pool. We’ll split its players into balanced Red and Blue teams. You don’t need two separate rosters.</Text>
-    <Select label="Player roster" value={rosterChoice} options={[{value:"",label:"Choose your roster"},...rosters.map(r=>({value:r.id,label:`${r.name} · ${players.filter(p=>p.teamId===r.id).length} players`}))]} onChange={RC}/>
-    <Select label="Quick championship format" value={base.format==="league"?"single_final":base.format} options={[{value:"single_final",label:"Single final"},{value:"best_of",label:"Best of 3"},{value:"two_leg",label:"Two legs"},{value:"rivalry",label:"Points rivalry"}]} onChange={format=>F({...base,format})}/>
-    <Button title="Auto-create two teams & review" disabled={!rosterChoice||busy} onPress={splitRoster}/>
-    <Button title="Choose teams manually" secondary disabled={busy} onPress={()=>{if(teams.length<2){T([{name:"Red",color:"#e55335",confirmed:true,players:[]},{name:"Blue",color:"#4b88ee",confirmed:true,players:[]}]);Count(2);}E("");S(2);}}/>
-    <Text style={s.muted}>Automatic uses player ratings to balance the teams. Manual lets you pick each side and its players.</Text>
+    <Text style={s.h2}>{tr("How do you want to create teams?")}</Text>
+    <Text style={s.muted}>{tr("A roster is your player pool. We’ll split its players into balanced Red and Blue teams. You don’t need two separate rosters.")}</Text>
+    <Select label={tr("Player roster")} value={rosterChoice} options={[{value:"",label:tr("Choose your roster")},...rosters.map(r=>({value:r.id,label:tr("{value0} · {value1} players", {value0: (r.name), value1: (players.filter(p=>p.teamId===r.id).length)})}))]} onChange={RC}/>
+    <Select label={tr("Quick championship format")} value={base.format==="league"?"single_final":base.format} options={[{value:"single_final",label:tr("Single final")},{value:"best_of",label:tr("Best of 3")},{value:"two_leg",label:tr("Two legs")},{value:"rivalry",label:tr("Points rivalry")}]} onChange={format=>F({...base,format})}/>
+    <Button title={tr("Auto-create two teams & review")} disabled={!rosterChoice||busy} onPress={splitRoster}/>
+    <Button title={tr("Choose teams manually")} secondary disabled={busy} onPress={()=>{if(teams.length<2){T([{name:"Red",color:"#e55335",confirmed:true,players:[]},{name:"Blue",color:"#4b88ee",confirmed:true,players:[]}]);Count(2);}E("");S(2);}}/>
+    <Text style={s.muted}>{tr("Automatic uses player ratings to balance the teams. Manual lets you pick each side and its players.")}</Text>
   </View>;
   function updateTeam(index: number, patch: any) {
     T(teams.map((t, i) => (i === index ? { ...t, ...patch } : t)));
@@ -327,19 +331,19 @@ export function ChampionshipWizard() {
         const invitation = invited.invitations[invited.invitations.length - 1];
         if (invitation)
           await Share.share({
-            message: `Join ${championshipName} with code ${invitation.code}\nrosterx://join/${invitation.code}`,
+            message: tr("Join {value0} with code {value1}\nrosterx://join/{value2}", {value0: (championshipName), value1: (invitation.code), value2: (invitation.code)}),
           });
       }
       nav.replace("Championship", { id });
     } catch (e) {
-      E(`${message(e)} Your input is preserved; retry saves the same request.`);
+      E(tr("{value0} Your input is preserved; retry saves the same request.", {value0: (message(e))}));
     } finally {
       B(false);
     }
   }
   return (
     <Page scrollRef={scrollRef}>
-      <Text style={s.eyebrow}>STEP {step + 1} OF 6</Text>
+      <Text style={s.eyebrow}>{tr("STEP ")}{step + 1}{tr(" OF 6")}</Text>
       <Text style={s.h1}>
         {
           [
@@ -358,9 +362,9 @@ export function ChampionshipWizard() {
         <>
           {rosterQuickStart}
           {field("name", "Championship name")}
-          <Text style={s.muted}>Optional · defaults to {generatedName}</Text>
+          <Text style={s.muted}>{tr("Optional · defaults to ")}{generatedName}</Text>
           <NumberField
-            label="Number of teams (required, minimum 2)"
+            label={tr("Number of teams (required, minimum 2)")}
             value={teamCount}
             onChange={Count}
           />
@@ -372,7 +376,7 @@ export function ChampionshipWizard() {
           {field("entry_fee", "Entry fee (informational)")}
           {field("prize", "Prize")}
           <Select
-            label="Privacy"
+            label={tr("Privacy")}
             value={base.privacy}
             options={["private", "public"].map((value) => ({
               value,
@@ -380,13 +384,13 @@ export function ChampionshipWizard() {
             }))}
             onChange={(v) => F({ ...base, privacy: v })}
           />
-          <Text style={s.muted}>Organized by {user?.email}</Text>
+          <Text style={s.muted}>{tr("Organized by ")}{user?.email}</Text>
           <Button
             secondary
             title={
               base.logo_path
-                ? "Logo selected · change"
-                : "Choose championship logo"
+                ? tr("Logo selected · change")
+                : tr("Choose championship logo")
             }
             onPress={() => {
               void (async () => {
@@ -406,32 +410,32 @@ export function ChampionshipWizard() {
         <>
           <Text style={s.body}>
             {teams.length === 2
-              ? "Two teams? Play a final, two legs or a best-of series."
-              : "Choose league, groups or knockout for a tournament of any size."}
+              ? tr("Two teams? Play a final, two legs or a best-of series.")
+              : tr("Choose league, groups or knockout for a tournament of any size.")}
           </Text>
           <Select
-            label="Format"
+            label={tr("Format")}
             value={base.format}
             options={formats.map((value) => ({ value, label: pretty(value) }))}
             onChange={(v) => F({ ...base, format: v })}
           />
           {["league", "groups", "two_leg"].includes(base.format) && (
             <NumberField
-              label="Meetings per pair"
+              label={tr("Meetings per pair")}
               value={settings.meetings}
               onChange={(n) => V({ ...settings, meetings: n })}
             />
           )}
           {base.format === "best_of" && (
             <NumberField
-              label="Best of (odd number of games)"
+              label={tr("Best of (odd number of games)")}
               value={settings.best_of}
               onChange={(n) => V({ ...settings, best_of: n })}
             />
           )}
           {base.format === "rivalry" && (
             <NumberField
-              label="Recurring games"
+              label={tr("Recurring games")}
               value={settings.games}
               onChange={(n) => V({ ...settings, games: n })}
             />
@@ -439,24 +443,24 @@ export function ChampionshipWizard() {
           {base.format === "groups" && (
             <>
               <NumberField
-                label="Groups"
+                label={tr("Groups")}
                 value={settings.group_count}
                 onChange={(n) => V({ ...settings, group_count: n })}
               />
               <NumberField
-                label="Qualifiers per group"
+                label={tr("Qualifiers per group")}
                 value={settings.qualifiers}
                 onChange={(n) => V({ ...settings, qualifiers: n })}
               />
             </>
           )}
           <Toggle
-            label="Third-place game"
+            label={tr("Third-place game")}
             value={settings.third_place}
             onChange={(v) => V({ ...settings, third_place: v })}
           />
           <Toggle
-            label="Away goals tiebreaker"
+            label={tr("Away goals tiebreaker")}
             value={settings.away_goals}
             onChange={(v) => V({ ...settings, away_goals: v })}
           />
@@ -466,13 +470,11 @@ export function ChampionshipWizard() {
         <>
           {rosterQuickStart}
           <Text style={s.muted}>
-            {teams.length} of {teamCount} planned teams · Players are reused
-            from your roster.
-          </Text>
+            {teams.length}{tr(" of ")}{teamCount}{tr(" planned teams · Players are reused from your roster.")}</Text>
           {teams.length === 2 && (
             <Button
               secondary
-              title="Two teams? Switch to Best of 3"
+              title={tr("Two teams? Switch to Best of 3")}
               onPress={() => {
                 F({ ...base, format: "best_of" });
                 V({ ...settings, best_of: 3 });
@@ -480,15 +482,15 @@ export function ChampionshipWizard() {
             />
           )}
           <NumberField
-            label="Players per side"
+            label={tr("Players per side")}
             value={settings.team_size}
             onChange={(n) => V({ ...settings, team_size: n })}
           />
           <Select
-            label="Existing roster"
+            label={tr("Existing roster")}
             value={rosterChoice}
             options={[
-              { value: "", label: "Choose a team" },
+              { value: "", label: tr("Choose a team") },
               ...rosters
                 .filter((r) => !teams.some((t) => t.roster_id === r.id))
                 .map((r) => ({ value: r.id, label: r.name })),
@@ -497,7 +499,7 @@ export function ChampionshipWizard() {
           />
           <Button
             secondary
-            title="Add selected roster"
+            title={tr("Add selected roster")}
             disabled={!rosterChoice}
             onPress={() => {
               addTeam(rosters.find((r) => r.id === rosterChoice));
@@ -506,12 +508,12 @@ export function ChampionshipWizard() {
           />
           <Button
             secondary
-            title="Add championship side"
+            title={tr("Add championship side")}
             onPress={() => addTeam()}
           />
           <Button
             secondary
-            title="Create reusable team"
+            title={tr("Create reusable team")}
             onPress={() => {
               NewName("");
               NewKind("team");
@@ -519,7 +521,7 @@ export function ChampionshipWizard() {
           />
           <Button
             secondary
-            title="Create new player"
+            title={tr("Create new player")}
             onPress={() => {
               NewName("");
               NewEmail("");
@@ -529,19 +531,19 @@ export function ChampionshipWizard() {
           {teams.map((t, i) => (
             <View key={i} style={s.card} onLayout={event => { teamOffsets.current[i] = event.nativeEvent.layout.y; }}>
               <Field
-                label="Team name (required)"
+                label={tr("Team name (required)")}
                 inputRef={input => { teamNameRefs.current[i] = input; }}
                 value={t.name}
                 onChangeText={(name) => updateTeam(i, { name })}
               />
               {invalidStep === 2 && invalidTeam === i && error.startsWith("Team name is required") && <ErrorMessage error={error} />}
               <Field
-                label="Team color (#hex)"
+                label={tr("Team color (#hex)")}
                 value={t.color}
                 onChangeText={(color) => updateTeam(i, { color })}
               />
               <Field
-                label="Captain email (optional)"
+                label={tr("Captain email (optional)")}
                 value={t.captain_email || ""}
                 autoCapitalize="none"
                 keyboardType="email-address"
@@ -551,7 +553,7 @@ export function ChampionshipWizard() {
               />
               <Button
                 secondary
-                title={t.logo_path ? "Change team logo" : "Choose team logo"}
+                title={t.logo_path ? tr("Change team logo") : tr("Choose team logo")}
                 onPress={() => {
                   void (async () => {
                     try {
@@ -567,7 +569,7 @@ export function ChampionshipWizard() {
                 }}
               />
               <Toggle
-                label="Participation confirmed"
+                label={tr("Participation confirmed")}
                 value={t.confirmed}
                 onChange={(confirmed) => updateTeam(i, { confirmed })}
               />
@@ -575,7 +577,7 @@ export function ChampionshipWizard() {
                 <View key={p.member_id}>
                   <Text style={s.body}>{p.name}</Text>
                   <Toggle
-                    label="Substitute"
+                    label={tr("Substitute")}
                     value={p.is_substitute}
                     onChange={(v) =>
                       updateTeam(i, {
@@ -589,7 +591,7 @@ export function ChampionshipWizard() {
                   />
                   <Button
                     secondary
-                    title={`Remove ${p.name}`}
+                    title={tr("Remove {value0}", {value0: (p.name)})}
                     onPress={() =>
                       updateTeam(i, {
                         players: t.players.filter(
@@ -602,22 +604,22 @@ export function ChampionshipWizard() {
               ))}
               <Button
                 secondary
-                title="Remove side"
+                title={tr("Remove side")}
                 onPress={() => T(teams.filter((_, n) => n !== i))}
               />
             </View>
           ))}
           <Select
-            label="Assign to"
+            label={tr("Assign to")}
             value={target}
             options={teams.map((t, i) => ({ value: String(i), label: t.name }))}
             onChange={Target}
           />
           <Select
-            label="Available player"
+            label={tr("Available player")}
             value={playerChoice}
             options={[
-              { value: "", label: "Choose existing player" },
+              { value: "", label: tr("Choose existing player") },
               ...players
                 .filter(
                   (p) =>
@@ -630,7 +632,7 @@ export function ChampionshipWizard() {
             onChange={PC}
           />
           <Button
-            title="Add player"
+            title={tr("Add player")}
             disabled={!playerChoice || !teams[Number(target)]}
             onPress={() => {
               const p = players.find((p) => p.id === playerChoice);
@@ -650,7 +652,7 @@ export function ChampionshipWizard() {
           />
           <Button
             secondary
-            title="Distribute unassigned players evenly"
+            title={tr("Distribute unassigned players evenly")}
             disabled={!teams.length}
             onPress={() => {
               const next = teams.map((t) => ({
@@ -679,7 +681,7 @@ export function ChampionshipWizard() {
             }}
           />
           <Toggle
-            label="Lock rosters after start"
+            label={tr("Lock rosters after start")}
             value={settings.roster_locked}
             onChange={(v) => V({ ...settings, roster_locked: v })}
           />
@@ -688,7 +690,7 @@ export function ChampionshipWizard() {
       {step === 3 && (
         <>
           <NumberField
-            label="Match duration (minutes)"
+            label={tr("Match duration (minutes)")}
             value={rules.duration_minutes}
             onChange={(n) => U({ ...rules, duration_minutes: n })}
           />
@@ -702,7 +704,7 @@ export function ChampionshipWizard() {
           ))}
           <Button
             secondary
-            title={advanced ? "Hide advanced rules" : "Advanced rules"}
+            title={advanced ? tr("Hide advanced rules") : tr("Advanced rules")}
             onPress={() => A(!advanced)}
           />
           {advanced && (
@@ -732,7 +734,7 @@ export function ChampionshipWizard() {
               {["win", "draw", "loss"].map((k) => (
                 <NumberField
                   key={k}
-                  label={`Points for ${k}`}
+                  label={tr("Points for {value0}", {value0: (k)})}
                   value={rules.points[k]}
                   onChange={(n) =>
                     U({ ...rules, points: { ...rules.points, [k]: n } })
@@ -740,7 +742,7 @@ export function ChampionshipWizard() {
                 />
               ))}
               <Field
-                label="Tiebreakers in order (comma separated)"
+                label={tr("Tiebreakers in order (comma separated)")}
                 value={rules.tiebreakers.join(",")}
                 onChangeText={(v) =>
                   U({
@@ -755,12 +757,9 @@ export function ChampionshipWizard() {
       )}
       {step === 4 && (
         <>
-          <Text style={s.body}>
-            Fixtures are generated and checked by the server when you publish.
-            Custom formats let you add fixtures from the dashboard.
-          </Text>
+          <Text style={s.body}>{tr("Fixtures are generated and checked by the server when you publish. Custom formats let you add fixtures from the dashboard.")}</Text>
           <DateTimeField
-            label="First match"
+            label={tr("First match")}
             value={settings.schedule.start_at}
             onChange={(v) =>
               V({
@@ -790,7 +789,7 @@ export function ChampionshipWizard() {
             />
           ))}
           <Field
-            label="Fields (comma separated)"
+            label={tr("Fields (comma separated)")}
             value={settings.schedule.fields.join(",")}
             onChangeText={(v) =>
               V({
@@ -800,7 +799,7 @@ export function ChampionshipWizard() {
             }
           />
           <Field
-            label="Weekdays (0 Sunday – 6 Saturday)"
+            label={tr("Weekdays (0 Sunday – 6 Saturday)")}
             value={settings.schedule.weekdays.join(",")}
             onChangeText={(v) =>
               V({
@@ -814,7 +813,7 @@ export function ChampionshipWizard() {
           />
           <Button
             secondary
-            title="Generate checked schedule preview"
+            title={tr("Generate checked schedule preview")}
             busy={busy}
             onPress={() => {
               void (async () => {
@@ -883,38 +882,30 @@ export function ChampionshipWizard() {
             }}
           />
           <View style={s.card}>
-            <Text style={s.h2}>Schedule preview</Text>
+            <Text style={s.h2}>{tr("Schedule preview")}</Text>
             <Text style={s.body}>
-              {teams.length} teams · {pretty(base.format)} ·{" "}
-              {settings.schedule.fields.length} fields
-            </Text>
-            <Text style={s.muted}>
-              First slot:{" "}
+              {teams.length}{tr(" teams · ")}{pretty(base.format)} ·{" "}
+              {settings.schedule.fields.length}{tr(" fields")}</Text>
+            <Text style={s.muted}>{tr("First slot:")}{" "}
               {settings.schedule.start_at || base.start_at || "Choose a date"} ·{" "}
-              {settings.schedule.slot_minutes} minutes per slot ·{" "}
-              {settings.schedule.rest_minutes} minutes minimum rest
-            </Text>
+              {settings.schedule.slot_minutes}{tr(" minutes per slot ·")}{" "}
+              {settings.schedule.rest_minutes}{tr(" minutes minimum rest")}</Text>
             {preview.length ? (
               preview.map((m) => (
-                <Text key={m.id} style={s.body}>
-                  Round {m.round}:{" "}
+                <Text key={m.id} style={s.body}>{tr("Round ")}{m.round}:{" "}
                   {teams.find((t) => t.id === m.home_team_id)?.name ||
-                    "Qualifier"}{" "}
-                  vs{" "}
+                    "Qualifier"}{" "}{tr("vs")}{" "}
                   {teams.find((t) => t.id === m.away_team_id)?.name ||
                     "Qualifier"}{" "}
                   ·{" "}
                   {m.kickoff_at
                     ? new Date(m.kickoff_at).toLocaleString()
-                    : "To be scheduled"}{" "}
+                    : tr("To be scheduled")}{" "}
                   · {m.field}
                 </Text>
               ))
             ) : (
-              <Text style={s.muted}>
-                Generate a preview to check dates, rest periods and field
-                conflicts before publishing.
-              </Text>
+              <Text style={s.muted}>{tr("Generate a preview to check dates, rest periods and field conflicts before publishing.")}</Text>
             )}
           </View>
         </>
@@ -924,44 +915,39 @@ export function ChampionshipWizard() {
           <View style={s.card}>
             <Text style={s.h2}>{championshipName}</Text>
             {base.privacy === "public" && (
-              <Text style={s.muted}>
-                Public names, logos, scores and statistics can be viewed by
-                spectators. Contact details stay private.
-              </Text>
+              <Text style={s.muted}>{tr("Public names, logos, scores and statistics can be viewed by spectators. Contact details stay private.")}</Text>
             )}
             <Text style={s.body}>
-              {pretty(base.format)} · {base.privacy} · {teams.length} teams ·{" "}
-              {settings.team_size} per side
-            </Text>
+              {pretty(base.format)} · {base.privacy} · {teams.length}{tr(" teams ·")}{" "}
+              {settings.team_size}{tr(" per side")}</Text>
             <Text style={s.body}>
               {base.start_at || "Date to be confirmed"} · {base.location}
             </Text>
             <Text style={s.muted}>
-              {rules.duration_minutes} minutes · {rules.halves} halves ·{" "}
-              {rules.points.win}/{rules.points.draw}/{rules.points.loss} points
-            </Text>
-            <Button title="Review or edit team players" secondary onPress={()=>S(2)}/>
+              {rules.duration_minutes}{tr(" minutes · ")}{rules.halves}{tr(" halves ·")}{" "}
+              {rules.points.win}/{rules.points.draw}/{rules.points.loss}{tr(" points")}</Text>
+            <Button title={tr("Review or edit team players")} secondary onPress={()=>S(2)}/>
             {teams.map((t, i) => (
               <Text key={i} style={s.body}>
-                {t.name} · {t.players.length} players ·{" "}
-                {t.confirmed ? "confirmed" : "awaiting confirmation"}
+                {t.name} · {t.players.length}{tr(" players ·")}{" "}
+                {t.confirmed ? tr("confirmed") : tr("awaiting confirmation")}
               </Text>
             ))}
           </View>
           <Button
-            title="Publish championship"
+            title={tr("Publish championship")}
             busy={busy}
             onPress={() => void save(true)}
           />
           <Button
             secondary
-            title="Publish & share invitation"
+            title={tr("Publish & share invitation")}
             disabled={busy}
             onPress={() => void save(true, true)}
           />
           <Button
             secondary
-            title="Save draft"
+            title={tr("Save draft")}
             disabled={busy}
             onPress={() => void save(false)}
           />
@@ -984,25 +970,22 @@ export function ChampionshipWizard() {
           <View style={[s.card, { maxHeight: "90%" }]}>
             <ScrollView contentContainerStyle={{ gap: 16 }}>
               <Text style={s.h2}>
-                {newKind === "team" ? "Create team" : "Create player"}
+                {newKind === "team" ? tr("Create team") : tr("Create player")}
               </Text>
-              <Text style={s.muted}>
-                Saved to your existing{" "}
-                {newKind === "team" ? "Teams" : "Players"} list and available
-                for future games.
-              </Text>
-              <Field label="Name" value={newName} onChangeText={NewName} />
+              <Text style={s.muted}>{tr("Saved to your existing")}{" "}
+                {newKind === "team" ? tr("Teams") : tr("Players")}{tr(" list and available for future games.")}</Text>
+              <Field label={tr("Name")} value={newName} onChangeText={NewName} />
               {newKind === "player" && (
                 <>
                   <Field
-                    label="Email (optional)"
+                    label={tr("Email (optional)")}
                     value={newEmail}
                     onChangeText={NewEmail}
                     autoCapitalize="none"
                     keyboardType="email-address"
                   />
                   <Select
-                    label="Position"
+                    label={tr("Position")}
                     value={newRole}
                     options={[
                       "player",
@@ -1017,7 +1000,7 @@ export function ChampionshipWizard() {
               )}
               <ErrorMessage error={error} />
               <Button
-                title="Create"
+                title={tr("Create")}
                 busy={busy}
                 disabled={!newName.trim()}
                 onPress={() => {
@@ -1043,7 +1026,7 @@ export function ChampionshipWizard() {
                           role: newRole,
                           email: newEmail,
                         });
-                        P(await getAllPlayers());
+                        P(await getAllPlayers(undefined, true));
                       }
                       NewKind("");
                     } catch (e) {
@@ -1056,7 +1039,7 @@ export function ChampionshipWizard() {
               />
               <Button
                 secondary
-                title="Cancel"
+                title={tr("Cancel")}
                 disabled={busy}
                 onPress={() => NewKind("")}
               />
@@ -1068,14 +1051,14 @@ export function ChampionshipWizard() {
         {step > 0 && (
           <Button
             secondary
-            title="Back"
+            title={tr("Back")}
             disabled={busy}
             onPress={() => S(step - 1)}
           />
         )}
         {step < 5 && (
           <Button
-            title="Continue"
+            title={tr("Continue")}
             onPress={() => {
               E("");
               S(step + 1);

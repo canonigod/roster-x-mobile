@@ -1,3 +1,6 @@
+import { balanceSharedRoster } from "../lib/rosterSharing";
+import { assignPositions } from "../lib/lineup";
+import { useI18n } from "../lib/i18n";
 import React, { useEffect, useState, useRef } from "react";
 import { Alert, Pressable, Text, View, ScrollView, TextInput } from "react-native";
 import { usePreventRemove } from "@react-navigation/native";
@@ -28,6 +31,7 @@ const steps = ["Game details", "Team setup", "Add players", "Review teams"];
 export function CreateGameScreen({
   navigation,
 }: NativeStackScreenProps<RootStack, "CreateGame">) {
+  const { t: tr } = useI18n();
   const { user } = useAuth();
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const offsets = useRef<Record<string, number>>({});
@@ -83,7 +87,7 @@ export function CreateGameScreen({
     setRosterError("");
     void (async () => {
       try {
-        const [rosters,members] = await Promise.all([getRosters(user!.id,user!.email),getAllPlayers(user!.id)]);
+        const [rosters,members] = await Promise.all([getRosters(user!.id,user!.email),getAllPlayers(user!.id, true)]);
         if (active) {setRegulars(members);setRosters(rosters);}
       } catch (e) {
         if (active)
@@ -102,8 +106,8 @@ export function CreateGameScreen({
     !saved && Boolean(details.gameLocation || players.length),
     ({ data }) => {
       Alert.alert(
-        "Discard this game?",
-        "Your previously saved match will stay in your account.",
+        tr("Discard this game?"),
+        tr("Your previously saved match will stay in your account."),
         [
           { text: "Keep editing", style: "cancel" },
           {
@@ -144,18 +148,27 @@ export function CreateGameScreen({
       setError(message(e));
     }
   }
-  function generate() {
+  const generating = useRef(false);
+  async function generate() {
+    if (generating.current) return;
+    generating.current = true;
     setError("");
     try {
       validateDetails();
       const invalidPlayer = players.find(p => p.availabilityStatus !== "out" && (!p.name.trim() || !Number.isFinite(p.rating) || p.rating < 0 || p.rating > 10));
       if (invalidPlayer) reject(invalidPlayer.id, 2, "Enter a player name and a rating from 0 to 10.");
       if (players.filter(p => p.availabilityStatus !== "out").length < Number(count)) reject("players", 2, "Add at least one available player per team.");
-      setGame({ ...prepareMatch(details, players, Number(count), teamDetails), rosterId: selectedRoster || null, rosterName: rosters.find(team => team.id === selectedRoster)?.name || "Unassigned pool" });
+      const available = players.filter(player => player.availabilityStatus !== "out");
+      const nextGame = prepareMatch(details, players, Number(count), teamDetails);
+      if (available.some(player => player.privateRating)) {
+        const sides = await balanceSharedRoster(available, Number(count));
+        nextGame.teams = nextGame.teams.map((team, index) => ({ ...team, players: assignPositions(sides[index]) }));
+      }
+      setGame({ ...nextGame, rosterId: selectedRoster || null, rosterName: rosters.find(team => team.id === selectedRoster)?.name || "Unassigned pool" });
       setStep(3);
     } catch (e) {
       setError(message(e));
-    }
+    } finally { generating.current = false; }
   }
   async function save() {
     try { await saveCloudMatch(user!.id, game!); setSaved(true); } catch(e) { setError(message(e)); }
@@ -165,8 +178,8 @@ export function CreateGameScreen({
   }, [saved, navigation]);
   return (
     <Page scrollRef={scrollRef}>
-      <Text style={s.h1}>Create a game</Text>
-      <Text style={s.muted}>Build your next match, one step at a time.</Text>
+      <Text style={s.h1}>{tr("Create a game")}</Text>
+      <Text style={s.muted}>{tr("Build your next match, one step at a time.")}</Text>
       <View style={s.row}>
         {steps.map((label, i) => (
           <View
@@ -181,7 +194,7 @@ export function CreateGameScreen({
             }}
           >
             <Text style={step === i ? s.body : s.muted}>
-              0{i + 1} · {label}
+              0{i + 1} · {tr(label)}
             </Text>
           </View>
         ))}
@@ -189,48 +202,46 @@ export function CreateGameScreen({
       <ErrorMessage error={error} />
       {step === 0 && (
         <View style={{ gap: 18 }}>
-          <Text accessibilityRole="header" style={s.h2}>
-            Game Details
-          </Text>
+          <Text accessibilityRole="header" style={s.h2}>{tr("Game Details")}</Text>
           <Field
             onFieldLayout={layout("count")} inputRef={ref("count")}
-            label="Number of teams (required, 2–10)"
+            label={tr("Number of teams (required, 2–10)")}
             value={count}
             onChangeText={setCount}
             keyboardType="number-pad"
           />
           {feedback("count")}
           {feedback("gameDate")}
-          <View onLayout={layout("gameDate")}><Text style={s.label}>Game date (required)</Text><GameDatePicker value={details.gameDate} onChange={v=>update("gameDate",v)}/></View>
+          <View onLayout={layout("gameDate")}><Text style={s.label}>{tr("Game date (required)")}</Text><GameDatePicker value={details.gameDate} onChange={v=>update("gameDate",v)}/></View>
           <Field
             inputRef={locationRef} onFieldLayout={layout("gameLocation")}
-            label="Location of the game (required)"
+            label={tr("Location of the game (required)")}
             value={details.gameLocation}
             onChangeText={(v) => update("gameLocation", v)}
-            placeholder="Enter the location"
+            placeholder={tr("Enter the location")}
           />
           {feedback("gameLocation")}
           <View onLayout={layout("gameTime")}><GameTimePicker
-            label="Time of the game (required)"
+            label={tr("Time of the game (required)")}
             value={details.gameTime}
             onChange={(v) => update("gameTime", v)}
           /></View>
           {feedback("gameTime")}
           <GameTimePicker
             optional
-            label="Arrival time (optional)"
+            label={tr("Arrival time (optional)")}
             value={details.arrivalTime}
             onChange={(v) => update("arrivalTime", v)}
           />
           <Choices
-            label="Match format"
+            label={tr("Match format")}
             value={details.matchFormat}
-            options={formats.map((v) => ({ value: v, label: v }))}
+            options={formats.map((v) => ({ value: v, label: tr(v) }))}
             onChange={(v) => update("matchFormat", v)}
           />
           <Field
             onFieldLayout={layout("playerFee")} inputRef={ref("playerFee")}
-            label="Pitch cost (optional)"
+            label={tr("Pitch cost (optional)")}
             value={details.playerFee}
             onChangeText={(v) => update("playerFee", v)}
             keyboardType="decimal-pad"
@@ -238,24 +249,24 @@ export function CreateGameScreen({
           />
           {feedback("playerFee")}
           <Field
-            label="Notes for players"
+            label={tr("Notes for players")}
             value={details.gameNotes}
             onChangeText={(v) => update("gameNotes", v)}
             multiline
           />
-          <Button title="Next" onPress={next} />
+          <Button title={tr("Next")} onPress={next} />
         </View>
       )}
       {step === 1 && (
         <View style={{ gap: 18 }}>
-          <Text style={s.h2}>Team Setup</Text>
+          <Text style={s.h2}>{tr("Team Setup")}</Text>
           {feedback("teams")}
           <AdaptiveGrid>
             {teamDetails.slice(0, Number(count)).map((team, i) => (
               <View key={i} style={s.card} onLayout={layout(`team-${i}`)}>
                 <Field
                   inputRef={ref(`team-${i}`)}
-                  label={`Team ${i + 1} name (required)`}
+                  label={tr("Team {value0} name (required)", {value0: (i + 1)})}
                   value={team.name}
                   onChangeText={(name) =>
                     setTeamDetails((previous) =>
@@ -266,13 +277,13 @@ export function CreateGameScreen({
                   }
                 />
                 {feedback(`team-${i}`)}
-                <Text style={s.label}>Team color</Text>
+                <Text style={s.label}>{tr("Team color")}</Text>
                 <View style={s.row}>
                   {teamDefaults.map((color) => (
                     <Pressable
                       key={color.color}
                       accessibilityRole="radio"
-                      accessibilityLabel={`Team ${i + 1} color ${color.name}`}
+                      accessibilityLabel={tr("Team {value0} color {value1}", {value0: (i + 1), value1: (color.name)})}
                       accessibilityState={{
                         selected: team.color === color.color,
                       }}
@@ -300,30 +311,27 @@ export function CreateGameScreen({
               </View>
             ))}
           </AdaptiveGrid>
-          <Button title="Next" onPress={next} />
-          <Button secondary title="Back" onPress={() => setStep(0)} />
+          <Button title={tr("Next")} onPress={next} />
+          <Button secondary title={tr("Back")} onPress={() => setStep(0)} />
         </View>
       )}
       {step === 2 && (
         <View style={{ gap: 18 }}>
-          <Text style={s.h2}>Add Players</Text>
-          <Text style={s.muted}>
-            Choose your regulars or add someone manually. Mark players out
-            before generating teams. Late players stay in the lineup.
-          </Text>
-          {loading && <Text style={s.muted}>Loading saved players…</Text>}
+          <Text style={s.h2}>{tr("Add Players")}</Text>
+          <Text style={s.muted}>{tr("Choose your regulars or add someone manually. Mark players out before generating teams. Late players stay in the lineup.")}</Text>
+          {loading && <Text style={s.muted}>{tr("Loading saved players…")}</Text>}
           {rosterError && (
             <>
               <ErrorMessage error={rosterError} />
               <Button
-                title="Retry loading players"
+                title={tr("Retry loading players")}
                 secondary
                 onPress={() => setReload((n) => n + 1)}
               />
             </>
           )}
-          <Choices label="Roster for this match" value={selectedRoster} options={[{label:"Global pool only",value:""},...rosters.map(t=>({label:t.name,value:t.id}))]} onChange={id=>{setSelectedRoster(id);setPlayers(previous=>previous.filter(p=>!p.teamId || p.teamId===id));}} />
-          <Text style={s.muted}>Unassigned global players are offered with every roster.</Text>
+          <Choices label={tr("Roster for this match")} value={selectedRoster} options={[{label:tr("Global pool only"),value:""},...rosters.map(t=>({label:t.name,value:t.id}))]} onChange={id=>{setSelectedRoster(id);setPlayers(previous=>previous.filter(p=>!p.teamId || p.teamId===id));}} />
+          <Text style={s.muted}>{tr("Unassigned global players are offered with every roster.")}</Text>
           {regulars.filter(p=>!p.teamId || p.teamId===selectedRoster).map((player) => {
             const selected = players.some((p) => p.id === player.id);
             return (
@@ -342,7 +350,7 @@ export function CreateGameScreen({
               >
                 <Text style={s.body}>
                   {selected ? "✓ " : "+ "}
-                  {player.name} · {player.role} · {player.rating}/10
+                  {player.name} · {player.role}{!player.privateRating && ` · ${player.rating}/10`}
                 </Text>
               </Pressable>
             );
@@ -353,12 +361,12 @@ export function CreateGameScreen({
                 <>
                   <Field
                     inputRef={ref(player.id)}
-                    label="Player name (required)"
+                    label={tr("Player name (required)")}
                     value={player.name}
                     onChangeText={(name) => changePlayer(player.id, { name })}
                   />
                   <Choices
-                    label="Role"
+                    label={tr("Role")}
                     value={player.role}
                     options={roles.map((role) => ({
                       label: role,
@@ -372,7 +380,7 @@ export function CreateGameScreen({
               )}
               <Field
                 inputRef={player.name.trim() ? ref(player.id) : undefined}
-                label={`Rating for ${player.name || "new player"} (required, 0–10)`}
+                label={tr("Rating for {value0} (required, 0–10)", {value0: (player.name || "new player")})}
                 value={Number.isNaN(player.rating) ? "" : String(player.rating)}
                 onChangeText={(value) =>
                   changePlayer(player.id, {
@@ -382,15 +390,15 @@ export function CreateGameScreen({
                 keyboardType="decimal-pad"
               />
               {feedback(player.id)}
-              <Text style={s.muted}>If no goalkeeper is chosen, one player starts in goal. Players can rotate in goal during the match.</Text>
-              <Choices label={`Match position for ${player.name || "new player"}`} value={player.matchPosition || ""} options={[{label:"Auto",value:""},...['GK','DEF','CDM','MID','FWD'].map(value=>({label:value,value}))]} onChange={matchPosition=>changePlayer(player.id,{matchPosition:matchPosition || undefined})}/>
+              <Text style={s.muted}>{tr("If no goalkeeper is chosen, one player starts in goal. Players can rotate in goal during the match.")}</Text>
+              <Choices label={tr("Match position for {value0}", {value0: (player.name || "new player")})} value={player.matchPosition || ""} options={[{label:tr("Auto"),value:""},...['GK','DEF','CDM','MID','FWD'].map(value=>({label:value,value}))]} onChange={matchPosition=>changePlayer(player.id,{matchPosition:matchPosition || undefined})}/>
               <Choices
-                label={`Availability for ${player.name || "new player"}`}
+                label={tr("Availability for {value0}", {value0: (player.name || "new player")})}
                 value={player.availabilityStatus || "in"}
                 options={[
-                  { label: "In", value: "in" },
-                  { label: "Late", value: "late" },
-                  { label: "Out", value: "out" },
+                  { label: tr("In"), value: "in" },
+                  { label: tr("Late"), value: "late" },
+                  { label: tr("Out"), value: "out" },
                 ]}
                 onChange={(value) =>
                   changePlayer(player.id, {
@@ -399,7 +407,7 @@ export function CreateGameScreen({
                 }
               />
               <Button
-                title="Remove from game"
+                title={tr("Remove from game")}
                 secondary
                 onPress={() =>
                   setPlayers((previous) =>
@@ -410,7 +418,7 @@ export function CreateGameScreen({
             </View>
           ))}
           <Button
-            title="Add another player"
+            title={tr("Add another player")}
             secondary
             onPress={() =>
               setPlayers((previous) => [
@@ -426,12 +434,10 @@ export function CreateGameScreen({
             }
           />
           <Text style={s.muted}>
-            {players.filter((p) => p.availabilityStatus !== "out").length}{" "}
-            available · At least {count} required
-          </Text>
+            {players.filter((p) => p.availabilityStatus !== "out").length}{" "}{tr("available · At least ")}{count}{tr(" required")}</Text>
           {feedback("players")}
-          <Button title="Generate match" onPress={generate} />
-          <Button title="Back" secondary onPress={() => setStep(1)} />
+          <Button title={tr("Generate match")} onPress={generate} />
+          <Button title={tr("Back")} secondary onPress={() => setStep(1)} />
         </View>
       )}
       {step === 3 && game && (

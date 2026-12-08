@@ -1,3 +1,4 @@
+import { useI18n } from "../../lib/i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View } from "react-native";
 import { captureRef } from "react-native-view-shot";
@@ -14,6 +15,7 @@ function championYear(c: Row, matches: Row[]) {
   return new Date(completed.length ? Math.max(...completed) : fallback ?? Date.now()).getUTCFullYear();
 }
 export function ChampionCelebration({ championship: c, winner, matches = [] }: { championship: Row; winner: Row; matches?: Row[] }) {
+  const { t: tr } = useI18n();
   const eligibility = useRef<{key: string; promise: Promise<boolean>} | undefined>(undefined);
   const graphic = useRef<React.ElementRef<typeof View>>(null);
   const progress = useRef(new Animated.Value(0)).current;
@@ -55,20 +57,20 @@ export function ChampionCelebration({ championship: c, winner, matches = [] }: {
     return () => { active = false; clearTimeout(timer); animation.stop(); subscription.remove(); };
   }, [key, c.status, winner?.id, progress]);
   if (c.status !== "completed" || !winner) return null;
-  return <View style={styles.container} accessibilityLabel="Champion celebration">
+  return <View style={styles.container} accessibilityLabel={tr("Champion celebration")}>
     <View ref={graphic} collapsable={false} style={[styles.badge, {borderColor: winner.color || "#e1bd69"}]}>
       <Text style={styles.trophy}>🏆</Text>
-      <Text style={styles.label}>CHAMPIONS · {championYear(c, matches)}</Text>
-      {logo && <Image source={{uri:logo}} accessibilityLabel={`${winner.name} logo`} style={{width:76,height:76,borderRadius:18}} />}
+      <Text style={styles.label}>{tr("CHAMPIONS · ")}{championYear(c, matches)}</Text>
+      {logo && <Image source={{uri:logo}} accessibilityLabel={tr("{value0} logo", {value0: (winner.name)})} style={{width:76,height:76,borderRadius:18}} />}
       <Text style={styles.winner}>{winner.name}</Text>
       <Text style={styles.name}>{c.name}</Text>
-      <Text style={styles.brand}>ROSTERZX</Text>
+      <Text style={styles.brand}>{tr("ROSTERZX")}</Text>
     </View>
     {celebrating && <Animated.View testID="champion-confetti" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, {overflow:"hidden"}]}>{Array.from({length:24},(_,i)=><Animated.View key={i} style={{position:"absolute",left:`${i*37%100}%`,top:-20,width:8,height:14,backgroundColor:["#e1bd69","#75c9ac","#fff"][i%3],transform:[{translateY:progress.interpolate({inputRange:[0,1],outputRange:[-i%5*25,650]})},{rotate:progress.interpolate({inputRange:[0,1],outputRange:["0deg",`${i%2 ? 540 : -540}deg`]})}]}} />)}</Animated.View>}
-    <Text accessibilityRole="header" style={styles.message}>{winner.name} are champions!</Text>
-    <Text style={styles.caption}>A season to remember. Share your champions.</Text>
-    {celebrating && <Button secondary title="Dismiss celebration" onPress={() => celebrate(false)} />}
-    <Button title={sharing ? "Preparing badge…" : "Share champion badge"} disabled={sharing} onPress={() => {void (async () => {setSharing(true);try {if (!await Sharing.isAvailableAsync()) throw new Error("Image sharing is unavailable on this device."); const uri = await captureRef(graphic,{format:"png",quality:1});await Sharing.shareAsync(uri,{mimeType:"image/png",UTI:"public.png",dialogTitle:"Share champion badge"});}catch(e){if (!(e instanceof Error && e.name === "AbortError")) setNotice(message(e));}finally{setSharing(false);}})();}} />
+    <Text accessibilityRole="header" style={styles.message}>{winner.name}{tr(" are champions!")}</Text>
+    <Text style={styles.caption}>{tr("A season to remember. Share your champions.")}</Text>
+    {celebrating && <Button secondary title={tr("Dismiss celebration")} onPress={() => celebrate(false)} />}
+    <Button title={sharing ? tr("Preparing badge…") : tr("Share champion badge")} disabled={sharing} onPress={() => {void (async () => {setSharing(true);try {if (!await Sharing.isAvailableAsync()) throw new Error(tr("Image sharing is unavailable on this device.")); const uri = await captureRef(graphic,{format:"png",quality:1});await Sharing.shareAsync(uri,{mimeType:"image/png",UTI:"public.png",dialogTitle:"Share champion badge"});}catch(e){if (!(e instanceof Error && e.name === "AbortError")) setNotice(message(e));}finally{setSharing(false);}})();}} />
     {!!notice && <Text accessibilityRole="alert" style={styles.caption}>{notice}</Text>}
   </View>;
 }

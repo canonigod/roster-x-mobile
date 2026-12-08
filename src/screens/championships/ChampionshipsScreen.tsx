@@ -1,3 +1,4 @@
+import { useI18n } from "../../lib/i18n";
 import React, { useCallback, useState, useEffect } from "react";
 import { Text, View, Share } from "react-native";
 import {
@@ -26,6 +27,7 @@ import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { TeamBadge, Select, Toggle, pretty } from "./parts";
 export function ChampionshipsScreen() {
+  const { t: tr } = useI18n();
   const { user } = useAuth();
   const route = useRoute<any>();
   const s = useChampionshipStyles();
@@ -109,31 +111,31 @@ export function ChampionshipsScreen() {
   }
   return (
     <Page>
-      <Button title="Safety / Blocked organizers" onPress={()=>nav.navigate("Safety")}/>
-      <Button secondary title="Season stats · Golden Ball" onPress={() => nav.navigate("Season")} />
-      <Text style={s.h1}>Championships</Text>
-      <Text style={s.muted}>Your next title starts here.</Text>
+      <Button title={tr("Safety / Blocked organizers")} onPress={()=>nav.navigate("Safety")}/>
+      <Button secondary title={tr("Season stats · Golden Ball")} onPress={() => nav.navigate("Season")} />
+      <Text style={s.h1}>{tr("Championships")}</Text>
+      <Text style={s.muted}>{tr("Your next title starts here.")}</Text>
       <ErrorMessage error={error} />
       {user && (
         <>
           <Button
-            title="Create championship"
+            title={tr("Create championship")}
             onPress={() => nav.navigate("ChampionshipWizard")}
           />
           <Button
             secondary
-            title={`Notifications${feed?.notifications?.filter((n: Row) => !n.read_at).length ? ` (${feed.notifications.filter((n: Row) => !n.read_at).length})` : ""} & preferences`}
+            title={tr("Notifications{value0} & preferences", {value0: (feed?.notifications?.filter((n: Row) => !n.read_at).length ? ` (${feed.notifications.filter((n: Row) => !n.read_at).length})` : "")})}
             onPress={() => void notifications()}
           />
           <Field
-            label="Join with invitation code"
+            label={tr("Join with invitation code")}
             value={code}
             onChangeText={C}
             autoCapitalize="none"
           />
           <Button
             secondary
-            title="Join championship"
+            title={tr("Join championship")}
             disabled={!code.trim()}
             onPress={() => {
               void joinChampionship(code)
@@ -146,16 +148,14 @@ export function ChampionshipsScreen() {
         </>
       )}
       {!user && (
-        <Text style={s.body}>
-          Follow public games live. Sign in to organize or join a championship.
-        </Text>
+        <Text style={s.body}>{tr("Follow public games live. Sign in to organize or join a championship.")}</Text>
       )}
       {show && feed && (
         <View style={s.card}>
-          <Text style={s.h2}>Your notifications</Text>
+          <Text style={s.h2}>{tr("Your notifications")}</Text>
           <Button
             secondary
-            title="Mark all read"
+            title={tr("Mark all read")}
             onPress={() =>
               void notificationCommand("mark_read", { all: true })
                 .then(() => notificationFeed())
@@ -172,7 +172,7 @@ export function ChampionshipsScreen() {
               <Text style={s.muted}>{n.body}</Text>
               <Button
                 secondary
-                title="Open"
+                title={tr("Open")}
                 onPress={() => {
                   void notificationCommand("mark_read", { id: n.id }).catch(
                     (e) => E(message(e)),
@@ -211,9 +211,9 @@ export function ChampionshipsScreen() {
           ))}
         </View>
       )}
-      <Field label="Search championships" value={query} onChangeText={Q} />
+      <Field label={tr("Search championships")} value={query} onChangeText={Q} />
       <Select
-        label="Show"
+        label={tr("Show")}
         value={filter}
         options={[
           "all",
@@ -249,42 +249,39 @@ export function ChampionshipsScreen() {
               size={48}
             />
             <Text style={s.body}>
-              {c.team_count || 0} teams · {pretty(c.format)}
+              {c.team_count || 0}{tr(" teams · ")}{pretty(c.format)}
             </Text>
             <Text style={s.muted}>
               {c.start_at
                 ? new Date(c.start_at).toLocaleString()
-                : "Date to be confirmed"}
+                : tr("Date to be confirmed")}
             </Text>
             {c.next_match && (
-              <Text style={s.body}>
-                Next:{" "}
+              <Text style={s.body}>{tr("Next:")}{" "}
                 {c.next_match.kickoff_at
                   ? new Date(c.next_match.kickoff_at).toLocaleString()
-                  : "To be scheduled"}
+                  : tr("To be scheduled")}
               </Text>
             )}
             {(c.winner || c.leader) && (
               <Text style={s.body}>
-                {c.winner_team_id ? "🏆 Winner" : "Leader"}:{" "}
+                {c.winner_team_id ? tr("🏆 Winner") : tr("Leader")}:{" "}
                 {typeof (c.winner || c.leader) === "string"
                   ? c.winner || c.leader
                   : (c.winner || c.leader)?.name}
               </Text>
             )}
             <Button
-              title="Open championship"
+              title={tr("Open championship")}
               onPress={() => nav.navigate("Championship", { id: c.id })}
             />
           </View>
         ))}
       </AdaptiveGrid>
       {!loading && !rows.length && (
-        <Text style={s.body}>
-          No championships yet. Create one or join with a code.
-        </Text>
+        <Text style={s.body}>{tr("No championships yet. Create one or join with a code.")}</Text>
       )}
-      <Button secondary title="Refresh" onPress={load} />
+      <Button secondary title={tr("Refresh")} onPress={load} />
     </Page>
   );
 }

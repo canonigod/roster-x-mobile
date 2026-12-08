@@ -1,3 +1,4 @@
+import { useI18n } from "../lib/i18n";
 import React, { useRef, useState } from "react";
 import { Image, Text, View, Linking, useWindowDimensions } from "react-native";
 import { supabase } from "../lib/supabase";
@@ -16,6 +17,7 @@ import {
   message,
 } from "../components/ui";
 export function AuthScreen() {
+  const { t: tr } = useI18n();
   const { error: authError } = useAuth();
   const { width, height } = useWindowDimensions();
   const compactHero = width >= 600 && height < 750;
@@ -48,7 +50,7 @@ export function AuthScreen() {
     setError("");
     setNotice("");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Enter a valid email address.");
+      setError(tr("Enter a valid email address."));
       return;
     }
     if (
@@ -56,7 +58,7 @@ export function AuthScreen() {
       (!name.trim() || password.length < 6 || password !== confirm)
     ) {
       setError(
-        "Enter your name and matching passwords of at least 6 characters.",
+        tr("Enter your name and matching passwords of at least 6 characters."),
       );
       return;
     }
@@ -70,7 +72,7 @@ export function AuthScreen() {
         );
         if (error) throw error;
         setNotice(
-          "If an account exists, a recovery email is on its way. Open its link on this iPhone.",
+          tr("If an account exists, a recovery email is on its way. Open its link on this iPhone."),
         );
       } else if (mode === "register") {
         const { data, error } = await supabase.auth.signUp({
@@ -83,7 +85,7 @@ export function AuthScreen() {
         });
         if (error) throw error;
         if (!data.session)
-          setNotice("Check your email to confirm your account, then sign in.");
+          setNotice(tr("Check your email to confirm your account, then sign in."));
         setPassword("");
         setConfirm("");
       } else {
@@ -111,16 +113,14 @@ export function AuthScreen() {
     <TwoPanePage standalone primary={<>
       <Brand />
       <View style={[s.card, compactHero && { gap: 10, padding: 14 }]}>
-        {!compactHero && <Text style={s.eyebrow}>PICKUP GAME TEAM GENERATOR</Text>}
-        <Text style={[s.h1, compactHero && { fontSize: 26 }]}>FAIR TEAMS.{compactHero ? " " : "\n"}MORE PLAY.</Text>
+        {!compactHero && <Text style={s.eyebrow}>{tr("PICKUP GAME TEAM GENERATOR")}</Text>}
+        <Text style={[s.h1, compactHero && { fontSize: 26 }]}>{tr("FAIR TEAMS.")}{compactHero ? " " : "\n"}{tr("MORE PLAY.")}</Text>
         {!compactHero && (
-          <Text style={s.muted}>
-            Save your players and generate fair teams for pickup games.
-          </Text>
+          <Text style={s.muted}>{tr("Save your players and generate fair teams for pickup games.")}</Text>
         )}
         <View style={{ aspectRatio: 1, alignSelf: "stretch", borderRadius: 14, overflow: "hidden" }}>
           <Image
-            source={require("../../assets/neymar.jpg")}
+            source={require("../../assets/hero.png")}
             style={{ width: "100%", height: "100%" }}
             resizeMode="contain"
             accessible={false}
@@ -131,10 +131,10 @@ export function AuthScreen() {
       <View style={s.card}>
         <Text style={s.h2}>
           {mode === "register"
-            ? "Create your account"
+            ? tr("Create your account")
             : mode === "recover"
-              ? "Recover your password"
-              : "Good to have you back."}
+              ? tr("Recover your password")
+              : tr("Good to have you back.")}
         </Text>
         <ErrorMessage error={error || authError} />
         {notice && (
@@ -144,7 +144,7 @@ export function AuthScreen() {
         )}
         {mode === "register" && (
           <Field
-            label="Name"
+            label={tr("Name")}
             value={name}
             onChangeText={setName}
             autoComplete="name"
@@ -152,7 +152,7 @@ export function AuthScreen() {
           />
         )}
         <Field
-          label="Email address"
+          label={tr("Email address")}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
@@ -162,7 +162,7 @@ export function AuthScreen() {
         />
         {mode !== "recover" && (
           <Field
-            label="Password"
+            label={tr("Password")}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -175,7 +175,7 @@ export function AuthScreen() {
         )}
         {mode === "register" && (
           <Field
-            label="Confirm password"
+            label={tr("Confirm password")}
             value={confirm}
             onChangeText={setConfirm}
             secureTextEntry
@@ -186,10 +186,10 @@ export function AuthScreen() {
         <Button
           title={
             mode === "register"
-              ? "Create account"
+              ? tr("Create account")
               : mode === "recover"
-                ? "Send recovery email"
-                : "Sign in"
+                ? tr("Send recovery email")
+                : tr("Sign in")
           }
           onPress={() => void submit()}
           busy={busy}
@@ -197,7 +197,7 @@ export function AuthScreen() {
         {mode !== "recover" && (
           <Button
             google
-            title="Continue with Google"
+            title={tr("Continue with Google")}
             onPress={() => void providerSignIn(signInWithGoogle)}
             disabled={busy}
           />
@@ -207,27 +207,28 @@ export function AuthScreen() {
         )}
         <Button
           secondary
-          title={mode === "login" ? "Create an account" : "Back to sign in"}
+          title={mode === "login" ? tr("Create an account") : tr("Back to sign in")}
           onPress={() => change(mode === "login" ? "register" : "login")}
           disabled={busy}
         />
         {mode === "login" && (
           <Button
             secondary
-            title="Forgot your password?"
+            title={tr("Forgot your password?")}
             onPress={() => change("recover")}
             disabled={busy}
           />
         )}
-        <Text style={s.muted}>By continuing, you agree to our Community rules. Apple can hide your personal email address.</Text>
-        <Button secondary title="Privacy policy" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/privacy").catch(e=>setError(message(e)));}}/>
-        <Button secondary title="Community rules" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/terms").catch(e=>setError(message(e)));}}/>
-        <Button secondary title="Contact support" onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/support").catch(e=>setError(message(e)));}}/>
+        <Text style={s.muted}>{tr("By continuing, you agree to our Community rules. Apple can hide your personal email address.")}</Text>
+        <Button secondary title={tr("Privacy policy")} onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/privacy").catch(e=>setError(message(e)));}}/>
+        <Button secondary title={tr("Community rules")} onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/terms").catch(e=>setError(message(e)));}}/>
+        <Button secondary title={tr("Contact support")} onPress={()=>{void Linking.openURL("https://roster-x.vercel.app/support").catch(e=>setError(message(e)));}}/>
       </View>
     } />
   );
 }
 export function ResetPasswordScreen() {
+  const { t: tr } = useI18n();
   const { finishRecovery } = useAuth();
   const [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState(""),
@@ -235,7 +236,7 @@ export function ResetPasswordScreen() {
     [busy, setBusy] = useState(false);
   async function save() {
     if (password.length < 6 || password !== confirm) {
-      setError("Use matching passwords of at least 6 characters.");
+      setError(tr("Use matching passwords of at least 6 characters."));
       return;
     }
     setBusy(true);
@@ -253,24 +254,24 @@ export function ResetPasswordScreen() {
   return (
     <Page standalone>
       <Brand />
-      <Text style={s.h1}>Set a new password</Text>
+      <Text style={s.h1}>{tr("Set a new password")}</Text>
       <ErrorMessage error={error} />
       <Field
-        label="New password"
+        label={tr("New password")}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
       />
       <Field
-        label="Confirm password"
+        label={tr("Confirm password")}
         value={confirm}
         onChangeText={setConfirm}
         secureTextEntry
       />
-      <Button title="Save password" onPress={() => void save()} busy={busy} />
+      <Button title={tr("Save password")} onPress={() => void save()} busy={busy} />
       <Button
         secondary
-        title="Cancel"
+        title={tr("Cancel")}
         onPress={finishRecovery}
         disabled={busy}
       />

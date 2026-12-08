@@ -1,3 +1,4 @@
+import { useI18n } from "../lib/i18n";
 import React, { useCallback, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -8,6 +9,7 @@ import { useAuth } from "../lib/auth";
 import { AdaptiveGrid, Page, Button, ErrorMessage, s, message } from "../components/ui";
 
 export function RosterScreen() {
+  const { t: tr } = useI18n();
   const { user } = useAuth(), navigation = useNavigation<AppNavigation>();
   const [players, setPlayers] = useState<Player[]>([]);
   const [teams, setTeams] = useState<Roster[]>([]);
@@ -22,10 +24,10 @@ export function RosterScreen() {
   }, [user!.id]));
   return (
     <Page>
-      <Text style={s.h1}>Players</Text>
-      <Text style={s.muted}>Assign players to a roster or keep them in the global pool, available for every match.</Text>
+      <Text style={s.h1}>{tr("Players")}</Text>
+      <Text style={s.muted}>{tr("Assign players to a roster or keep them in the global pool, available for every match.")}</Text>
       <ErrorMessage error={error} />
-      <Button title="Add player" onPress={() => navigation.navigate("Player", { teamId: null })} />
+      <Button title={tr("Add player")} onPress={() => navigation.navigate("Player", { teamId: null })} />
       <AdaptiveGrid>
       {players.map(player => (
         <View key={player.id} style={s.card}>
@@ -36,7 +38,7 @@ export function RosterScreen() {
           <Text style={s.muted}>
             {teams.find(team => team.id === player.teamId)?.name || "Global pool"} · {player.role} · {player.rating}/10
           </Text>
-          <Button secondary title={`Edit ${player.name}`} onPress={() => navigation.navigate("Player", { teamId: player.teamId || null, player })} />
+          <Button secondary title={tr("Edit {value0}", {value0: (player.name)})} onPress={() => navigation.navigate("Player", { teamId: player.teamId || null, player })} />
         </View>
       ))}
       </AdaptiveGrid>

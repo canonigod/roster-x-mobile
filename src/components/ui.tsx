@@ -1,3 +1,4 @@
+import { useI18n } from "../lib/i18n";
 import React, { useContext, useState } from "react";
 import {
   ActivityIndicator,
@@ -260,9 +261,10 @@ export function Choices({
   );
 }
 export function ErrorMessage({ error }: { error: string }) {
+  const { t: tr } = useI18n();
   return error ? (
     <Text accessibilityRole="alert" style={s.error}>
-      {error}
+      {tr(error)}
     </Text>
   ) : null;
 }
@@ -273,8 +275,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
         source={require("../../assets/logo.png")}
         style={{ width: compact ? 28 : 40, height: compact ? 28 : 40 }}
       />
-      <Text style={[compact ? s.label : s.h2, { letterSpacing: 1 }]}>
-        ROSTER<Text style={{ color: colors.accentInk }}>zX</Text>
+      <Text style={[compact ? s.label : s.h2, { letterSpacing: 1 }]}>ROSTER<Text style={{ color: colors.accentInk }}>zX</Text>
       </Text>
     </View>
   );

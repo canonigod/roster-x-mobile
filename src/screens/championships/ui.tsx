@@ -1,3 +1,4 @@
+import { useI18n } from "../../lib/i18n";
 import React, { useContext } from "react";
 import {
   ActivityIndicator,
@@ -83,8 +84,9 @@ export function Field({ label, inputRef, onFieldLayout, ...props }: TextInputPro
   );
 }
 export function Busy() {
+  const { t: tr } = useI18n();
   return (
-    <View accessibilityLabel="Loading championships" style={{ padding: 32 }}>
+    <View accessibilityLabel={tr("Loading championships")} style={{ padding: 32 }}>
       <ActivityIndicator size="large" />
     </View>
   );

@@ -1,3 +1,4 @@
+import { useI18n } from "../lib/i18n";
 import React, { useCallback, useState } from "react";
 import { AppState, Text, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -10,6 +11,7 @@ import { TwoPanePage } from "../components/TwoPanePage";
 import { MatchResult } from "../components/MatchResult";
 import { AdaptiveGrid, Busy, Button, Page, ErrorMessage, message, s } from "../components/ui";
 export function HomeScreen() {
+  const { t: tr } = useI18n();
   const navigation = useNavigation<AppNavigation>(),
     { user } = useAuth();
   const [error,setError]=useState("");
@@ -39,18 +41,18 @@ export function HomeScreen() {
     }, [user!.id]),
   );
   if(loading) return <Busy/>;
-  if(saved) return <Page><ErrorMessage error={error}/><MatchResult game={saved}/><Button title="Delete saved match" secondary onPress={()=>{void deleteCloudMatch(user!.id).then(()=>setSaved(null)).catch(e=>setError(message(e)));}}/></Page>;
+  if(saved) return <Page><ErrorMessage error={error}/><MatchResult game={saved}/><Button title={tr("Delete saved match")} secondary onPress={()=>{void deleteCloudMatch(user!.id).then(()=>setSaved(null)).catch(e=>setError(message(e)));}}/></Page>;
   return (
     <TwoPanePage primary={<>
       <View style={s.card}>
-        <Text style={s.h1}>Pickup games</Text>
+        <Text style={s.h1}>{tr("Pickup games")}</Text>
         <Button
-          title="Generate teams →"
+          title={tr("Generate teams →")}
           onPress={() => navigation.navigate("CreateGame")}
         />
       </View>
     </>} secondary={<View style={{ gap: 20 }}>
-      <Text style={s.h2}>Your team generator</Text>
+      <Text style={s.h2}>{tr("Your team generator")}</Text>
       <AdaptiveGrid>
         {[
           [
@@ -74,13 +76,10 @@ export function HomeScreen() {
         ))}
       </AdaptiveGrid>
       <View style={[s.card, { backgroundColor: "#554099" }]}>
-        <Text style={s.h1}>Who's on which team?{"\n"}Sort it here.</Text>
-        <Text style={s.body}>
-          Give everyone a rating, choose the players who are in, and let RosterzX
-          split the group.
-        </Text>
+        <Text style={s.h1}>{tr("Who's on which team?")}{"\n"}{tr("Sort it here.")}</Text>
+        <Text style={s.body}>{tr("Give everyone a rating, choose the players who are in, and let RosterzX split the group.")}</Text>
         <Button
-          title="Generate your first teams"
+          title={tr("Generate your first teams")}
           onPress={() => navigation.navigate("CreateGame")}
         />
       </View>

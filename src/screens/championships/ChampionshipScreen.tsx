@@ -1,3 +1,4 @@
+import { useI18n } from "../../lib/i18n";
 import { ChampionCelebration } from "./ChampionCelebration";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -44,6 +45,7 @@ import {
   Toggle,
 } from "./parts";
 export function ChampionshipScreen() {
+  const { t: tr } = useI18n();
   const s = useChampionshipStyles();
   const { id } = useRoute<any>().params,
     { user } = useAuth(),
@@ -80,7 +82,7 @@ export function ChampionshipScreen() {
           if (op.request && op.action) P(op);
         }
       })
-      .catch((e) => E(`Could not restore an unsaved operation: ${message(e)}`));
+      .catch((e) => E(tr("Could not restore an unsaved operation: {value0}", {value0: (message(e))})));
     return () => {
       active = false;
     };
@@ -119,7 +121,7 @@ export function ChampionshipScreen() {
   async function command(action: string, payload: any = {}, retry?: any) {
     if (inflight.current) return;
     if (pending && !retry) {
-      E("Retry the unsaved change before entering another one.");
+      E(tr("Retry the unsaved change before entering another one."));
       return false;
     }
     inflight.current = true;
@@ -133,7 +135,7 @@ export function ChampionshipScreen() {
       if((result as any).deleted) Deleted(true); else apply(result);
       await AsyncStorage.removeItem(pendingKey);
       P(undefined);
-      N("Saved for everyone.");
+      N(tr("Saved for everyone."));
       return true;
     } catch (e) {
       const code=(e as {code?:string})?.code;
@@ -141,10 +143,10 @@ export function ChampionshipScreen() {
         P(undefined);
         await AsyncStorage.removeItem(pendingKey);
         reload();
-        E(`${message(e)} The server rejected this change; it was not saved. You can correct it and try again.`);
+        E(tr("{value0} The server rejected this change; it was not saved. You can correct it and try again.", {value0: (message(e))}));
       } else {
         P(operation);
-        E(`${message(e)} This change has not been confirmed saved. Retry uses the same request.`);
+        E(tr("{value0} This change has not been confirmed saved. Retry uses the same request.", {value0: (message(e))}));
       }
       return false;
     } finally {
@@ -168,13 +170,13 @@ export function ChampionshipScreen() {
         onChangeText={(v) => F({ ...form, [key]: v })}
       />
     );
-  if(deleted) return <Page><Text style={s.h1}>Championship deleted.</Text><Button title="Back to championships" onPress={()=>nav.navigate("PublicChampionships")}/></Page>;
+  if(deleted) return <Page><Text style={s.h1}>{tr("Championship deleted.")}</Text><Button title={tr("Back to championships")} onPress={()=>nav.navigate("PublicChampionships")}/></Page>;
   if (!state)
     return (
       <Page>
         <Busy />
         <ErrorMessage error={error} />
-        <Button title="Retry" onPress={reload} />
+        <Button title={tr("Retry")} onPress={reload} />
       </Page>
     );
   const c = state.championship,
@@ -200,8 +202,8 @@ export function ChampionshipScreen() {
     return (
       <View key={match.id} style={s.card}>
         <Text style={s.eyebrow}>
-          {liveStatuses.includes(match.status) ? "● LIVE · " : ""}
-          {pretty(match.status)} · Round {match.round}
+          {liveStatuses.includes(match.status) ? tr("● LIVE · ") : ""}
+          {pretty(match.status)}{tr(" · Round ")}{match.round}
         </Text>
         <View style={s.between}>
           <TeamBadge
@@ -217,14 +219,14 @@ export function ChampionshipScreen() {
         <Text style={s.muted}>
           {match.kickoff_at
             ? new Date(match.kickoff_at).toLocaleString()
-            : "Time to be confirmed"}{" "}
+            : tr("Time to be confirmed")}{" "}
           · {match.field || "Field to be confirmed"}
           {liveStatuses.includes(match.status)
             ? ` · ${Math.floor(elapsed(match, tick, offset) / 60)}′`
             : ""}
         </Text>
         <Button
-          title="Open match"
+          title={tr("Open match")}
           onPress={() => {
             M(match.id);
             T("live");
@@ -235,23 +237,22 @@ export function ChampionshipScreen() {
   }
   return (
     <Page>
-      <Button title="Report content / Block organizer" onPress={()=>nav.navigate("Safety",{championshipId:id,organizerId:c.organizer_id})}/>
+      <Button title={tr("Report content / Block organizer")} onPress={()=>nav.navigate("Safety",{championshipId:id,organizerId:c.organizer_id})}/>
       <Text style={s.eyebrow}>
         {connection} · {c.privacy}
       </Text>
       <ErrorMessage error={error} />
       {pending && (
         <View style={s.card}>
-          <Text style={s.body}>
-            Unsaved operation: {pretty(pending.action)}
+          <Text style={s.body}>{tr("Unsaved operation: ")}{pretty(pending.action)}
           </Text>
           <Button
-            title="Retry unsaved change"
+            title={tr("Retry unsaved change")}
             busy={busy}
             onPress={() => void command("", {}, pending)}
           />
-          <Button secondary title="Reload saved state" onPress={reload} />
-          <Button secondary title="Reload & discard pending retry" disabled={busy} onPress={()=>Alert.alert("Discard this pending retry?","Saved server data will be reloaded first. This removes the pending retry without undoing any change already saved on the server.",[{text:"Keep retry",style:"cancel"},{text:"Reload & discard",style:"destructive",onPress:()=>{void (async()=>{B(true);try{apply(await championshipState(id));await AsyncStorage.removeItem(pendingKey);P(undefined);E("");N("Saved state reloaded. Pending retry discarded.")}catch(e){E(`Could not verify saved state. The pending retry was kept. ${message(e)}`)}finally{B(false)}})()}}])}/>
+          <Button secondary title={tr("Reload saved state")} onPress={reload} />
+          <Button secondary title={tr("Reload & discard pending retry")} disabled={busy} onPress={()=>Alert.alert(tr("Discard this pending retry?"),tr("Saved server data will be reloaded first. This removes the pending retry without undoing any change already saved on the server."),[{text:"Keep retry",style:"cancel"},{text:"Reload & discard",style:"destructive",onPress:()=>{void (async()=>{B(true);try{apply(await championshipState(id));await AsyncStorage.removeItem(pendingKey);P(undefined);E("");N(tr("Saved state reloaded. Pending retry discarded."))}catch(e){E(tr("Could not verify saved state. The pending retry was kept. {value0}", {value0: (message(e))}))}finally{B(false)}})()}}])}/>
         </View>
       )}
       {notice && (
@@ -271,18 +272,17 @@ export function ChampionshipScreen() {
           {c.name}
         </Text>
         <Text style={s.body}>
-          {pretty(c.format)} · {pretty(c.status)} · {state.teams.length} teams
-        </Text>
+          {pretty(c.format)} · {pretty(c.status)} · {state.teams.length}{tr(" teams")}</Text>
         {c.description && <Text style={s.muted}>{c.description}</Text>}
       </View>
       {p.organizer && (
         <Button
           secondary
-          title="Delete championship"
+          title={tr("Delete championship")}
           disabled={busy || !!pending}
           onPress={() => Alert.alert(
-            "Delete championship permanently?",
-            "This removes its fixtures, results, statistics and invitations. Your saved rosters and players are kept.",
+            tr("Delete championship permanently?"),
+            tr("This removes its fixtures, results, statistics and invitations. Your saved rosters and players are kept."),
             [
               { text: "Keep championship", style: "cancel" },
               { text: "Delete championship", style: "destructive", onPress: () => void command("delete_championship", { confirm: true }) },
@@ -294,16 +294,16 @@ export function ChampionshipScreen() {
       <View style={s.row}>
         <Button
           secondary
-          title="Share"
+          title={tr("Share")}
           onPress={() =>
             void Share.share({
-              message: `${c.name}\nrosterx://championship/${c.id}\n${tab === "standings" ? state.standings.map((r, i) => `${r.group_key ? `Group ${r.group_key} · ` : ""}${r.rank || i + 1}. ${r.name || name(r.team_id)} · ${r.points} pts · GD ${r.goal_difference}`).join("\n") : tab === "players" ? state.statistics.map((r) => `${r.name}: ${r.goals} goals · ${r.assists} assists`).join("\n") : state.matches.map((m) => `${pretty(m.stage)} · Round ${m.round}: ${name(m.home_team_id)} ${m.home_score}–${m.away_score} ${name(m.away_team_id)} (${pretty(m.status)})${m.kickoff_at ? ` · ${new Date(m.kickoff_at).toLocaleString()}` : ""}`).join("\n")}\n${winner ? `🏆 ${winner.name}` : ""}`,
+              message: tr("{value0}\nrosterx://championship/{value1}\n{value2}\n{value3}", {value0: (c.name), value1: (c.id), value2: (tab === "standings" ? state.standings.map((r, i) => `${r.group_key ? `Group ${r.group_key} · ` : ""}${r.rank || i + 1}. ${r.name || name(r.team_id)} · ${r.points} pts · GD ${r.goal_difference}`).join("\n") : tab === "players" ? state.statistics.map((r) => `${r.name}: ${r.goals} goals · ${r.assists} assists`).join("\n") : state.matches.map((m) => `${pretty(m.stage)} · Round ${m.round}: ${name(m.home_team_id)} ${m.home_score}–${m.away_score} ${name(m.away_team_id)} (${pretty(m.status)})${m.kickoff_at ? ` · ${new Date(m.kickoff_at).toLocaleString()}` : ""}`).join("\n")), value3: (winner ? `🏆 ${winner.name}` : "")}),
             })
           }
         />
         <Button
           secondary
-          title="Share PNG"
+          title={tr("Share PNG")}
           onPress={() => {
             void (async () => {
               try {
@@ -320,7 +320,7 @@ export function ChampionshipScreen() {
         />
       </View>
       <Select
-        label="View"
+        label={tr("View")}
         value={tab}
         options={[
           "matches",
@@ -337,22 +337,20 @@ export function ChampionshipScreen() {
         <>
           {live.length > 0 && (
             <>
-              <Text style={s.h2}>Live now</Text>
+              <Text style={s.h2}>{tr("Live now")}</Text>
               <AdaptiveGrid>{live.map(matchCard)}</AdaptiveGrid>
             </>
           )}
-          <Text style={s.h2}>Fixtures & results</Text>
+          <Text style={s.h2}>{tr("Fixtures & results")}</Text>
           {!state.matches.length && (
-            <Text style={s.body}>
-              No fixtures yet. The organizer can publish or add games.
-            </Text>
+            <Text style={s.body}>{tr("No fixtures yet. The organizer can publish or add games.")}</Text>
           )}
           <AdaptiveGrid>{state.matches
             .filter((m) => !liveStatuses.includes(m.status))
             .map(matchCard)}</AdaptiveGrid>
           {state.teams.length === 2 && (
             <View style={s.card}>
-              <Text style={s.h2}>Series</Text>
+              <Text style={s.h2}>{tr("Series")}</Text>
               {state.teams.map((t) => (
                 <Text key={t.id} style={s.body}>
                   {t.name}:{" "}
@@ -362,8 +360,7 @@ export function ChampionshipScreen() {
                         ["completed", "forfeit"].includes(m.status) &&
                         m.winner_team_id === t.id,
                     ).length
-                  }{" "}
-                  wins ·{" "}
+                  }{" "}{tr("wins ·")}{" "}
                   {state.matches
                     .filter((m) => ["completed", "forfeit"].includes(m.status))
                     .reduce(
@@ -375,9 +372,7 @@ export function ChampionshipScreen() {
                             ? m.away_score
                             : 0),
                       0,
-                    )}{" "}
-                  goals
-                </Text>
+                    )}{" "}{tr("goals")}</Text>
               ))}
             </View>
           )}
@@ -385,10 +380,8 @@ export function ChampionshipScreen() {
       )}
       {tab === "standings" && (
         <>
-          <Text style={s.h2}>Official standings</Text>
-          <Text style={s.muted}>
-            Completed results only · P / W / D / L · GF / GA / GD · Points
-          </Text>
+          <Text style={s.h2}>{tr("Official standings")}</Text>
+          <Text style={s.muted}>{tr("Completed results only · P / W / D / L · GF / GA / GD · Points")}</Text>
           {(Array.isArray(state.standings)
             ? state.standings
             : Object.values(state.standings || {}).flat()
@@ -396,14 +389,13 @@ export function ChampionshipScreen() {
             <View key={r.team_id || i} style={s.card}>
               <Text style={s.h2}>
                 {r.rank || i + 1}. {r.name || name(r.team_id)}{" "}
-                {r.group_key ? `· Group ${r.group_key}` : ""}
+                {r.group_key ? tr("· Group {value0}", {value0: (r.group_key)}) : ""}
               </Text>
               <Text style={s.body}>
                 {r.played} / {r.won} / {r.drawn} / {r.lost} · {r.goals_for} /{" "}
-                {r.goals_against} / {r.goal_difference} · {r.points} pts
-              </Text>
+                {r.goals_against} / {r.goal_difference} · {r.points}{tr(" pts")}</Text>
               {r.tied && (
-                <Text style={s.muted}>Tied · organizer tiebreak required</Text>
+                <Text style={s.muted}>{tr("Tied · organizer tiebreak required")}</Text>
               )}
             </View>
           ))}
@@ -422,7 +414,7 @@ export function ChampionshipScreen() {
               .sort((a, b) => a - b)
               .map((round) => (
                 <View key={round} style={{ width: 300, gap: 12 }}>
-                  <Text style={s.h2}>Round {round}</Text>
+                  <Text style={s.h2}>{tr("Round ")}{round}</Text>
                   {state.matches
                     .filter((m) => m.stage === "knockout" && m.round === round)
                     .map(matchCard)}
@@ -449,14 +441,14 @@ export function ChampionshipScreen() {
                           ?.name}{" "}
                       · {r[metric] || 0}
                       {metric === "matches_played"
-                        ? ` · W ${r.wins || 0} L ${r.losses || 0} · YC ${r.yellow_cards || 0} RC ${r.red_cards || 0}`
+                        ? tr(" · W {value0} L {value1} · YC {value2} RC {value3}", {value0: (r.wins || 0), value1: (r.losses || 0), value2: (r.yellow_cards || 0), value3: (r.red_cards || 0)})
                         : ""}
                     </Text>
                   ))}
               </View>
             ),
           )}
-          <Text style={s.h2}>Awards</Text>
+          <Text style={s.h2}>{tr("Awards")}</Text>
           {state.awards.map((a) => (
             <Text key={a.id} style={s.body}>
               🏅 {a.label || pretty(a.kind)} ·{" "}
@@ -473,15 +465,15 @@ export function ChampionshipScreen() {
             <TeamBadge size={48} team={t} />
             <Text style={s.muted}>
               {t.confirmed
-                ? "✓ Confirmed"
-                : "Awaiting participation confirmation"}
-              {t.withdrawn ? " · Withdrawn" : ""} ·{" "}
-              {t.group_key ? `Group ${t.group_key}` : ""}
+                ? tr("✓ Confirmed")
+                : tr("Awaiting participation confirmation")}
+              {t.withdrawn ? tr(" · Withdrawn") : ""} ·{" "}
+              {t.group_key ? tr("Group {value0}", {value0: (t.group_key)}) : ""}
             </Text>
             {players(t.id).map((player) => (
               <Text key={player.id} style={s.body}>
                 {player.name} · {player.role || "Player"}{" "}
-                {player.is_substitute ? "· substitute" : ""}
+                {player.is_substitute ? tr("· substitute") : ""}
               </Text>
             ))}
             {(p.organizer || t.captain_id === user?.id) && (
@@ -489,17 +481,17 @@ export function ChampionshipScreen() {
                 <Button
                   secondary
                   disabled={busy || t.confirmed}
-                  title="Confirm participation"
+                  title={tr("Confirm participation")}
                   onPress={() =>
                     void command("confirm_team", { team_id: t.id })
                   }
                 />
                 <Button
                   secondary
-                  title="Manage roster"
+                  title={tr("Manage roster")}
                   onPress={() => {
                     Team(t.id);
-                    void getAllPlayers()
+                    void getAllPlayers(undefined, true)
                       .then(BP)
                       .catch((e) => E(message(e)));
                     T("roster");
@@ -511,17 +503,14 @@ export function ChampionshipScreen() {
         ))}
       {tab === "roster" && (
         <>
-          <Text style={s.h2}>{name(team)} roster</Text>
-          <Text style={s.muted}>
-            Roster changes preserve saved match history. Active championships
-            require an organizer exception.
-          </Text>
+          <Text style={s.h2}>{name(team)}{tr(" roster")}</Text>
+          <Text style={s.muted}>{tr("Roster changes preserve saved match history. Active championships require an organizer exception.")}</Text>
           {value("unlock_reason", "Reason for roster exception")}
           <Select
-            label="Add existing player"
+            label={tr("Add existing player")}
             value={rosterPlayer}
             options={[
-              { value: "", label: "Choose" },
+              { value: "", label: tr("Choose") },
               ...basePlayers
                 .filter(
                   (b) =>
@@ -534,7 +523,7 @@ export function ChampionshipScreen() {
             onChange={RP}
           />
           <Button
-            title="Add player"
+            title={tr("Add player")}
             disabled={busy || !rosterPlayer}
             onPress={() =>
               void command("set_roster", {
@@ -559,7 +548,7 @@ export function ChampionshipScreen() {
               <Button
                 secondary
                 title={
-                  player.is_substitute ? "Make starter" : "Make substitute"
+                  player.is_substitute ? tr("Make starter") : tr("Make substitute")
                 }
                 disabled={busy}
                 onPress={() =>
@@ -579,7 +568,7 @@ export function ChampionshipScreen() {
               />
               <Button
                 secondary
-                title="Remove from active roster"
+                title={tr("Remove from active roster")}
                 disabled={busy}
                 onPress={() =>
                   void command("set_roster", {
@@ -603,16 +592,14 @@ export function ChampionshipScreen() {
       )}
       {tab === "history" && (
         <>
-          <Text style={s.h2}>Rivalry history</Text>
+          <Text style={s.h2}>{tr("Rivalry history")}</Text>
           {!Array.isArray(state.rivalry) &&
             state.rivalry?.teams?.map((t: any) => (
               <View key={t.roster_id || t.id} style={s.card}>
                 <Text style={s.h2}>{t.name}</Text>
                 <Text style={s.body}>
-                  {t.titles || 0} titles · {t.matches || 0} matches ·{" "}
-                  {t.wins || 0} wins · {t.draws || 0} draws · {t.goals || 0}{" "}
-                  goals
-                </Text>
+                  {t.titles || 0}{tr(" titles · ")}{t.matches || 0}{tr(" matches ·")}{" "}
+                  {t.wins || 0}{tr(" wins · ")}{t.draws || 0}{tr(" draws · ")}{t.goals || 0}{" "}{tr("goals")}</Text>
               </View>
             ))}
           {(Array.isArray(state.rivalry)
@@ -630,12 +617,12 @@ export function ChampionshipScreen() {
               </Text>
               <Button
                 secondary
-                title="Open past championship"
+                title={tr("Open past championship")}
                 onPress={() => nav.push("Championship", { id: r.id })}
               />
             </View>
           ))}
-          <Text style={s.h2}>Activity</Text>
+          <Text style={s.h2}>{tr("Activity")}</Text>
           {state.activity.map((a) => (
             <View key={a.id} style={s.card}>
               <Text style={s.body}>{pretty(a.action)}</Text>
@@ -651,7 +638,7 @@ export function ChampionshipScreen() {
         <>
           <View style={s.card}>
             <Text style={s.eyebrow}>
-              {liveStatuses.includes(m.status) ? "● LIVE · " : ""}
+              {liveStatuses.includes(m.status) ? tr("● LIVE · ") : ""}
               {pretty(m.status)}
             </Text>
             <View style={s.between}>
@@ -672,8 +659,7 @@ export function ChampionshipScreen() {
               {String(elapsed(m, tick, offset) % 60).padStart(2, "0")}
             </Text>
             {m.home_penalties != null && (
-              <Text style={s.body}>
-                Penalties {m.home_penalties} – {m.away_penalties}
+              <Text style={s.body}>{tr("Penalties ")}{m.home_penalties} – {m.away_penalties}
               </Text>
             )}
           </View>
@@ -733,7 +719,7 @@ export function ChampionshipScreen() {
                   </View>
                   <Button
                     secondary
-                    title={m.status === "completed" ? "Add missed match event" : "Add card, penalty or substitution"}
+                    title={m.status === "completed" ? tr("Add missed match event") : tr("Add card, penalty or substitution")}
                     disabled={busy}
                     onPress={() => {
                       Team(m.home_team_id);
@@ -754,12 +740,12 @@ export function ChampionshipScreen() {
                     "Away shootout goals (if applicable)",
                   )}
                   <Button
-                    title="End match"
+                    title={tr("End match")}
                     disabled={busy || !!pending}
                     onPress={() =>
                       Alert.alert(
-                        "Confirm final score",
-                        `${name(m.home_team_id)} ${m.home_score} – ${m.away_score} ${name(m.away_team_id)}. Required ties must be resolved with extra time or penalties.`,
+                        tr("Confirm final score"),
+                        tr("{value0} {value1} – {value2} {value3}. Required ties must be resolved with extra time or penalties.", {value0: (name(m.home_team_id)), value1: (m.home_score), value2: (m.away_score), value3: (name(m.away_team_id))}),
                         [
                           { text: "Keep playing", style: "cancel" },
                           {
@@ -793,7 +779,7 @@ export function ChampionshipScreen() {
                 <>
                   <Button
                     secondary
-                    title="Correct result / clock / schedule"
+                    title={tr("Correct result / clock / schedule")}
                     onPress={() => {
                       F({
                         home_score: m.home_score,
@@ -809,9 +795,9 @@ export function ChampionshipScreen() {
               )}
             </>
           )}
-          <Text style={s.h2}>Match timeline</Text>
+          <Text style={s.h2}>{tr("Match timeline")}</Text>
           {matchEvents.length === 0 && (
-            <Text style={s.muted}>Events appear here as they are saved.</Text>
+            <Text style={s.muted}>{tr("Events appear here as they are saved.")}</Text>
           )}
           {matchEvents.map((e) => (
             <View key={e.id} style={s.card}>
@@ -821,8 +807,7 @@ export function ChampionshipScreen() {
                   name(e.team_id)}
               </Text>
               {e.assist_player_id && (
-                <Text style={s.muted}>
-                  Assist:{" "}
+                <Text style={s.muted}>{tr("Assist:")}{" "}
                   {state.players.find((p) => p.id === e.assist_player_id)?.name}
                 </Text>
               )}
@@ -830,7 +815,7 @@ export function ChampionshipScreen() {
                 <View style={s.row}>
                   <Button
                     secondary
-                    title="Edit event"
+                    title={tr("Edit event")}
                     disabled={busy}
                     onPress={() => {
                       F({
@@ -855,12 +840,12 @@ export function ChampionshipScreen() {
                   />
                   <Button
                     secondary
-                    title="Delete event"
+                    title={tr("Delete event")}
                     disabled={busy}
                     onPress={() =>
                       Alert.alert(
-                        "Delete incorrect event?",
-                        "The saved score and player statistics will be recalculated. Later rounds already played may prevent a correction.",
+                        tr("Delete incorrect event?"),
+                        tr("The saved score and player statistics will be recalculated. Later rounds already played may prevent a correction."),
                         [
                           { text: "Cancel", style: "cancel" },
                           {
@@ -886,10 +871,10 @@ export function ChampionshipScreen() {
       {tab === "event" && m && canScore && (
         <>
           <Text style={s.h2}>
-            {form.event_id ? "Correct event" : "Record match event"}
+            {form.event_id ? tr("Correct event") : tr("Record match event")}
           </Text>
           <Select
-            label="Event"
+            label={tr("Event")}
             value={eventKind}
             options={[
               "goal",
@@ -905,7 +890,7 @@ export function ChampionshipScreen() {
             onChange={K}
           />
           <Select
-            label="Team"
+            label={tr("Team")}
             value={team}
             options={[m.home_team_id, m.away_team_id].map((value) => ({
               value,
@@ -919,14 +904,14 @@ export function ChampionshipScreen() {
           />
           <Text style={s.muted}>
             {eventKind === "own_goal"
-              ? "Select the player’s own team. The opposing side receives the goal."
-              : "The scorer is optional. You can save a team goal immediately."}
+              ? tr("Select the player’s own team. The opposing side receives the goal.")
+              : tr("The scorer is optional. You can save a team goal immediately.")}
           </Text>
           <Select
-            label="Player (optional)"
+            label={tr("Player (optional)")}
             value={player}
             options={[
-              { value: "", label: "No player recorded" },
+              { value: "", label: tr("No player recorded") },
               ...players(team).map((p) => ({ value: p.id, label: p.name })),
             ]}
             onChange={Player}
@@ -934,12 +919,12 @@ export function ChampionshipScreen() {
           <Select
             label={
               eventKind === "substitution"
-                ? "Player coming on"
-                : "Assist (optional)"
+                ? tr("Player coming on")
+                : tr("Assist (optional)")
             }
             value={assist}
             options={[
-              { value: "", label: "None" },
+              { value: "", label: tr("None") },
               ...players(team)
                 .filter((p) => p.id !== player)
                 .map((p) => ({ value: p.id, label: p.name })),
@@ -949,7 +934,7 @@ export function ChampionshipScreen() {
           {form.event_id && value("elapsed_seconds", "Event time in seconds")}
           {value("reason", "Correction note (optional)")}
           <Button
-            title="Save event"
+            title={tr("Save event")}
             busy={busy}
             disabled={!!pending}
             onPress={() => {
@@ -984,7 +969,7 @@ export function ChampionshipScreen() {
           />
           <Button
             secondary
-            title="Back to match"
+            title={tr("Back to match")}
             onPress={() => {
               T("live");
               F({});
@@ -994,14 +979,14 @@ export function ChampionshipScreen() {
       )}
       {tab === "correction" && m && p.organizer && (
         <>
-          <Text style={s.h2}>Match management</Text>
+          <Text style={s.h2}>{tr("Match management")}</Text>
           {value("reason", "Required reason")}
           {value("home_score", "Home score")}
           {value("away_score", "Away score")}
           {value("home_penalties", "Home penalties (optional)")}
           {value("away_penalties", "Away penalties (optional)")}
           <Button
-            title="Save corrected result"
+            title={tr("Save corrected result")}
             disabled={busy || !form.reason}
             onPress={() =>
               void command("correct_result", {
@@ -1023,7 +1008,7 @@ export function ChampionshipScreen() {
           {value("seconds", "Clock elapsed seconds")}
           <Button
             secondary
-            title="Correct clock"
+            title={tr("Correct clock")}
             disabled={busy}
             onPress={() =>
               void command("correct_clock", {
@@ -1037,7 +1022,7 @@ export function ChampionshipScreen() {
           {value("field", "Field")}
           <Button
             secondary
-            title="Reschedule"
+            title={tr("Reschedule")}
             disabled={busy}
             onPress={() => {
               try {
@@ -1057,7 +1042,7 @@ export function ChampionshipScreen() {
           />
           <Button
             secondary
-            title="Postpone match"
+            title={tr("Postpone match")}
             disabled={busy || !form.reason}
             onPress={() =>
               void command("postpone_match", {
@@ -1069,12 +1054,12 @@ export function ChampionshipScreen() {
           />
           <Button
             secondary
-            title="Cancel match"
+            title={tr("Cancel match")}
             disabled={busy || !form.reason}
             onPress={() =>
               Alert.alert(
-                "Cancel this match?",
-                "This action is recorded in the activity history.",
+                tr("Cancel this match?"),
+                tr("This action is recorded in the activity history."),
                 [
                   { text: "Keep match", style: "cancel" },
                   {
@@ -1092,7 +1077,7 @@ export function ChampionshipScreen() {
             }
           />
           <Select
-            label="Forfeiting team"
+            label={tr("Forfeiting team")}
             value={team}
             options={[m.home_team_id, m.away_team_id].map((value) => ({
               value,
@@ -1102,7 +1087,7 @@ export function ChampionshipScreen() {
           />
           <Button
             secondary
-            title="Record forfeit"
+            title={tr("Record forfeit")}
             disabled={busy || !team || !form.reason}
             onPress={() =>
               void command("forfeit", {
@@ -1117,16 +1102,16 @@ export function ChampionshipScreen() {
       )}
       {tab === "manage" && p.organizer && (
         <>
-          <Text style={s.h2}>Organize championship</Text>
+          <Text style={s.h2}>{tr("Organize championship")}</Text>
           <Select
-            label="Manage"
+            label={tr("Manage")}
             value={manageSection}
             options={[
-              { value: "invitations", label: "Invitations" },
-              { value: "people", label: "People & permissions" },
-              { value: "fixtures", label: "Custom fixtures" },
-              { value: "settings", label: "Settings & awards" },
-              { value: "actions", label: "Organizer actions" },
+              { value: "invitations", label: tr("Invitations") },
+              { value: "people", label: tr("People & permissions") },
+              { value: "fixtures", label: tr("Custom fixtures") },
+              { value: "settings", label: tr("Settings & awards") },
+              { value: "actions", label: tr("Organizer actions") },
             ]}
             onChange={ManageSection}
           />
@@ -1134,15 +1119,12 @@ export function ChampionshipScreen() {
             <>
               <Button
                 secondary
-                title="Continue editing draft"
+                title={tr("Continue editing draft")}
                 onPress={() => nav.navigate("ChampionshipWizard", { id: c.id })}
               />
-              <Text style={s.muted}>
-                Publishing generates the schedule. Public championships show
-                player names, logos and scores. Contacts stay private.
-              </Text>
+              <Text style={s.muted}>{tr("Publishing generates the schedule. Public championships show player names, logos and scores. Contacts stay private.")}</Text>
               <Button
-                title="Publish championship"
+                title={tr("Publish championship")}
                 busy={busy}
                 onPress={() => void command("publish")}
               />
@@ -1150,10 +1132,10 @@ export function ChampionshipScreen() {
           )}
           {manageSection === "invitations" && (
             <View style={s.card}>
-              <Text style={s.h2}>Invitation</Text>
+              <Text style={s.h2}>{tr("Invitation")}</Text>
               {value("email", "Email (optional)")}
               <Select
-                label="Role"
+                label={tr("Role")}
                 value={form.role || "spectator"}
                 options={["spectator", "player", "captain", "scorekeeper"].map(
                   (value) => ({ value, label: pretty(value) }),
@@ -1161,10 +1143,10 @@ export function ChampionshipScreen() {
                 onChange={(role) => F({ ...form, role })}
               />
               <Select
-                label="Team (optional)"
+                label={tr("Team (optional)")}
                 value={team}
                 options={[
-                  { value: "", label: "No team" },
+                  { value: "", label: tr("No team") },
                   ...state.teams.map((t) => ({ value: t.id, label: t.name })),
                 ]}
                 onChange={Team}
@@ -1172,7 +1154,7 @@ export function ChampionshipScreen() {
               {value("use_limit", "Maximum uses", "1")}
               {value("expires_at", "Expires (optional date/time)")}
               <Button
-                title="Create join code"
+                title={tr("Create join code")}
                 disabled={busy}
                 onPress={() =>
                   void command("invite", {
@@ -1194,10 +1176,10 @@ export function ChampionshipScreen() {
                   </Text>
                   <Button
                     secondary
-                    title="Share invitation"
+                    title={tr("Share invitation")}
                     onPress={() =>
                       void Share.share({
-                        message: `Join ${c.name} in RosterzX with code ${i.code}\nrosterx://join/${i.code}`,
+                        message: tr("Join {value0} in RosterzX with code {value1}\nrosterx://join/{value2}", {value0: (c.name), value1: (i.code), value2: (i.code)}),
                       })
                     }
                   />
@@ -1207,10 +1189,10 @@ export function ChampionshipScreen() {
           )}
           {manageSection === "people" && (
             <View style={s.card}>
-              <Text style={s.h2}>People & permissions</Text>
+              <Text style={s.h2}>{tr("People & permissions")}</Text>
               {value("email", "Email address")}
               <Select
-                label="Role"
+                label={tr("Role")}
                 value={form.role || "spectator"}
                 options={["spectator", "player", "captain", "scorekeeper"].map(
                   (value) => ({ value, label: pretty(value) }),
@@ -1218,17 +1200,17 @@ export function ChampionshipScreen() {
                 onChange={(role) => F({ ...form, role })}
               />
               <Select
-                label="Their team"
+                label={tr("Their team")}
                 value={team}
                 options={[
-                  { value: "", label: "No team" },
+                  { value: "", label: tr("No team") },
                   ...state.teams.map((t) => ({ value: t.id, label: t.name })),
                 ]}
                 onChange={Team}
               />
               {form.role === "captain" && (
                 <Toggle
-                  label="Allow this captain to keep score for their team's matches"
+                  label={tr("Allow this captain to keep score for their team's matches")}
                   value={!!form.can_score}
                   onChange={(v) => F({ ...form, can_score: v })}
                 />
@@ -1236,7 +1218,7 @@ export function ChampionshipScreen() {
               {value("user_id", "Account ID (or use email above)")}
               <Button
                 secondary
-                title="Grant selected role"
+                title={tr("Grant selected role")}
                 disabled={busy || !(form.user_id || form.email)}
                 onPress={() =>
                   void command("grant_role", {
@@ -1251,16 +1233,16 @@ export function ChampionshipScreen() {
               {state.members.map((member) => (
                 <Text key={member.user_id} style={s.body}>
                   {member.user_id} · {pretty(member.role)}{" "}
-                  {member.can_score ? "· Can score" : ""}
+                  {member.can_score ? tr("· Can score") : ""}
                 </Text>
               ))}
             </View>
           )}
           {manageSection === "fixtures" && (
             <View style={s.card}>
-              <Text style={s.h2}>Custom fixture</Text>
+              <Text style={s.h2}>{tr("Custom fixture")}</Text>
               <Select
-                label="Home team"
+                label={tr("Home team")}
                 value={form.home_team_id || ""}
                 options={state.teams.map((t) => ({
                   value: t.id,
@@ -1269,7 +1251,7 @@ export function ChampionshipScreen() {
                 onChange={(v) => F({ ...form, home_team_id: v })}
               />
               <Select
-                label="Away team"
+                label={tr("Away team")}
                 value={form.away_team_id || ""}
                 options={state.teams
                   .filter((t) => t.id !== form.home_team_id)
@@ -1280,7 +1262,7 @@ export function ChampionshipScreen() {
               {value("field", "Field")}
               {value("round", "Round", "1")}
               <Button
-                title="Add fixture"
+                title={tr("Add fixture")}
                 disabled={busy || !form.home_team_id || !form.away_team_id}
                 onPress={() => {
                   try {
@@ -1302,16 +1284,16 @@ export function ChampionshipScreen() {
           )}
           {manageSection === "settings" && (
             <View style={s.card}>
-              <Text style={s.h2}>Settings & awards</Text>
+              <Text style={s.h2}>{tr("Settings & awards")}</Text>
               {value("name", "Championship name", c.name)}
               {value("description", "Description", c.description || "")}
               {value("location", "Location", c.location || "")}
               <Select
-                label="Privacy"
+                label={tr("Privacy")}
                 value={form.privacy ?? c.privacy}
                 options={[
-                  { value: "private", label: "Private" },
-                  { value: "public", label: "Public" },
+                  { value: "private", label: tr("Private") },
+                  { value: "public", label: tr("Public") },
                 ]}
                 onChange={(privacy) => F({ ...form, privacy })}
               />
@@ -1319,15 +1301,13 @@ export function ChampionshipScreen() {
                 <Button
                   secondary
                   title={
-                    form.edit_rules ? "Hide match rules" : "Edit match rules"
+                    form.edit_rules ? tr("Hide match rules") : tr("Edit match rules")
                   }
                   onPress={() => F({ ...form, edit_rules: !form.edit_rules })}
                 />
               )}
               {c.status !== "draft" && (
-                <Text style={s.muted}>
-                  Published match rules are locked to preserve official results.
-                </Text>
+                <Text style={s.muted}>{tr("Published match rules are locked to preserve official results.")}</Text>
               )}
               {c.status === "draft" && form.edit_rules && (
                 <>
@@ -1375,7 +1355,7 @@ export function ChampionshipScreen() {
               )}
               <Button
                 secondary
-                title="Save settings"
+                title={tr("Save settings")}
                 disabled={busy}
                 onPress={() =>
                   void command("update_settings", {
@@ -1390,7 +1370,7 @@ export function ChampionshipScreen() {
                 }
               />
               <Select
-                label="Team"
+                label={tr("Team")}
                 value={team}
                 options={state.teams.map((t) => ({
                   value: t.id,
@@ -1401,7 +1381,7 @@ export function ChampionshipScreen() {
               {value("rank", "Tiebreak rank")}
               <Button
                 secondary
-                title="Resolve tied position"
+                title={tr("Resolve tied position")}
                 disabled={busy || !team || !form.rank}
                 onPress={() =>
                   void command("set_tie_break", {
@@ -1411,7 +1391,7 @@ export function ChampionshipScreen() {
                 }
               />
               <Select
-                label="Award"
+                label={tr("Award")}
                 value={form.award || "mvp"}
                 options={[
                   "champion",
@@ -1426,17 +1406,17 @@ export function ChampionshipScreen() {
               />
               {value("award_label", "Award label")}
               <Select
-                label="Award player (optional)"
+                label={tr("Award player (optional)")}
                 value={player}
                 options={[
-                  { value: "", label: "Team award" },
+                  { value: "", label: tr("Team award") },
                   ...state.players.map((p) => ({ value: p.id, label: p.name })),
                 ]}
                 onChange={Player}
               />
               <Button
                 secondary
-                title="Save award"
+                title={tr("Save award")}
                 disabled={busy || (!team && !player)}
                 onPress={() =>
                   void command("award", {
@@ -1451,9 +1431,9 @@ export function ChampionshipScreen() {
           )}
           {manageSection === "actions" && (
             <View style={s.card}>
-              <Text style={s.h2}>Organizer actions</Text>
+              <Text style={s.h2}>{tr("Organizer actions")}</Text>
               <Select
-                label="Team"
+                label={tr("Team")}
                 value={team}
                 options={state.teams.map((t) => ({
                   value: t.id,
@@ -1464,12 +1444,12 @@ export function ChampionshipScreen() {
               {value("reason", "Reason")}
               <Button
                 secondary
-                title="Withdraw selected team"
+                title={tr("Withdraw selected team")}
                 disabled={busy || !team || !form.reason}
                 onPress={() =>
                   Alert.alert(
-                    "Withdraw team?",
-                    `${name(team)} retains past results. Upcoming fixtures become forfeits.`,
+                    tr("Withdraw team?"),
+                    tr("{value0} retains past results. Upcoming fixtures become forfeits.", {value0: (name(team))}),
                     [
                       { text: "Keep team", style: "cancel" },
                       {
@@ -1486,7 +1466,7 @@ export function ChampionshipScreen() {
                 }
               />
               <Select
-                label="New organizer"
+                label={tr("New organizer")}
                 value={form.transfer || ""}
                 options={state.members
                   .filter(
@@ -1500,12 +1480,12 @@ export function ChampionshipScreen() {
               />
               <Button
                 secondary
-                title="Transfer organizer role"
+                title={tr("Transfer organizer role")}
                 disabled={busy || !form.transfer}
                 onPress={() =>
                   Alert.alert(
-                    "Transfer organizer role?",
-                    "The selected member will manage this championship.",
+                    tr("Transfer organizer role?"),
+                    tr("The selected member will manage this championship."),
                     [
                       { text: "Cancel", style: "cancel" },
                       {
@@ -1521,12 +1501,12 @@ export function ChampionshipScreen() {
               />
               <Button
                 secondary
-                title="Cancel championship"
+                title={tr("Cancel championship")}
                 disabled={busy || !form.reason}
                 onPress={() =>
                   Alert.alert(
-                    "Cancel championship?",
-                    "Saved records and history are retained.",
+                    tr("Cancel championship?"),
+                    tr("Saved records and history are retained."),
                     [
                       { text: "Keep playing", style: "cancel" },
                       {
