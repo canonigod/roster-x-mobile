@@ -3,6 +3,7 @@ export type Row = { id: string; [key: string]: any };
 export type ChampionshipState = {
   championship: Row;
   teams: Row[];
+  lineup_scores?: Record<string, number>;
   players: Row[];
   matches: Row[];
   events: Row[];
@@ -34,6 +35,8 @@ async function rpc<T>(
     );
   return data as T;
 }
+export const championshipCaptainPool = (id: string, team: string) =>
+  rpc<Array<{ id: string; name: string; role: string }>>("championship_captain_pool", { p_id: id, p_team: team });
 export const listChampionships = () => rpc<Row[]>("championship_list");
 export const championshipState = (id: string) =>
   rpc<ChampionshipState>("championship_state", { p_id: id });

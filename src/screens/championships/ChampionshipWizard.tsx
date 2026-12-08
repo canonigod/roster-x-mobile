@@ -240,6 +240,7 @@ export function ChampionshipWizard() {
     ...settings.schedule,
     start_at: settings.schedule.start_at || base.start_at || null,
   });
+  const captainDraft = teams.some(t => t.captain_email?.trim() || t.captain_id);
   async function save(publish: boolean, share = false) {
     B(true);
     E("");
@@ -541,6 +542,15 @@ export function ChampionshipWizard() {
                 label={tr("Team color (#hex)")}
                 value={t.color}
                 onChangeText={(color) => updateTeam(i, { color })}
+              />
+              <Select
+                label={tr("Captain player pool")}
+                value={t.roster_id || ""}
+                options={[
+                  { value: "", label: tr("Choose a roster") },
+                  ...rosters.map(roster => ({ value: roster.id, label: roster.name })),
+                ]}
+                onChange={roster_id => updateTeam(i, { roster_id: roster_id || null })}
               />
               <Field
                 label={tr("Captain email (optional)")}
@@ -934,15 +944,19 @@ export function ChampionshipWizard() {
               </Text>
             ))}
           </View>
+          {captainDraft && (
+            <Text style={s.muted}>{tr("Save a draft so captains can pick and submit their lineups before you publish.")}</Text>
+          )}
           <Button
             title={tr("Publish championship")}
+            disabled={captainDraft}
             busy={busy}
             onPress={() => void save(true)}
           />
           <Button
             secondary
             title={tr("Publish & share invitation")}
-            disabled={busy}
+            disabled={busy || captainDraft}
             onPress={() => void save(true, true)}
           />
           <Button

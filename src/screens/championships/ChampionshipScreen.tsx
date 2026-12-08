@@ -26,6 +26,7 @@ import {
 } from "./ui";
 import {
   championshipState,
+  championshipCaptainPool,
   championshipCommand,
   requestId,
   subscribeChampionship,
@@ -45,7 +46,7 @@ import {
   Toggle,
 } from "./parts";
 export function ChampionshipScreen() {
-  const { t: tr } = useI18n();
+  const { t: tr, locale } = useI18n();
   const s = useChampionshipStyles();
   const { id } = useRoute<any>().params,
     { user } = useAuth(),
@@ -67,7 +68,7 @@ export function ChampionshipScreen() {
     [team, Team] = useState(""),
     [player, Player] = useState(""),
     [assist, Assist] = useState(""),
-    [basePlayers, BP] = useState<any[]>([]),
+    [basePlayers, BP] = useState<{ id: string; name: string }[]>([]),
     [rosterPlayer, RP] = useState("");
   const version = useRef(-1),
     inflight = useRef(false),
@@ -198,6 +199,24 @@ export function ChampionshipScreen() {
       : [];
   const live = state.matches.filter((m) => liveStatuses.includes(m.status)),
     winner = state.teams.find((t) => t.id === c.winner_team_id);
+  const canManageSide = (side?: Row) => Boolean(
+    side && !side.withdrawn && (
+      c.status === "draft"
+        ? !side.lineup_submitted_at && (p.organizer || (p.captain && side.captain_id === user?.id))
+        : p.organizer
+    ),
+  );
+  const allLineupsSubmitted = state.teams.filter(t => !t.withdrawn).length >= 2 &&
+    state.teams.every(t => t.withdrawn || t.lineup_submitted_at);
+  const lineupSubmissionsStarted = state.teams.some(t => t.lineup_submitted_at);
+  const awaitingLineups = state.teams.some(t => !t.withdrawn && (t.captain_id || t.lineup_submitted_at)) &&
+    !allLineupsSubmitted;
+  function submitLineup(side: Row) {
+    Alert.alert(tr("Submit lineup"), tr("Submitting locks this lineup. Team scores appear after all active teams submit."), [
+      { text: tr("Cancel"), style: "cancel" },
+      { text: tr("Submit lineup"), onPress: () => void command("submit_lineup", { team_id: side.id }) },
+    ]);
+  }
   function matchCard(match: Row) {
     return (
       <View key={match.id} style={s.card}>
@@ -470,13 +489,22 @@ export function ChampionshipScreen() {
               {t.withdrawn ? tr(" · Withdrawn") : ""} ·{" "}
               {t.group_key ? tr("Group {value0}", {value0: (t.group_key)}) : ""}
             </Text>
+            {typeof state.lineup_scores?.[t.id] === "number" ? (
+              <Text style={s.h2}>{tr("Team skill score: {score}", {
+                score: new Intl.NumberFormat(locale).format(state.lineup_scores[t.id]),
+              })}</Text>
+            ) : t.lineup_submitted_at && !t.withdrawn && (
+              <Text style={s.muted}>{allLineupsSubmitted
+                ? tr("Lineup submitted")
+                : tr("Lineup submitted · waiting for the other teams")}</Text>
+            )}
             {players(t.id).map((player) => (
               <Text key={player.id} style={s.body}>
                 {player.name} · {player.role || "Player"}{" "}
                 {player.is_substitute ? tr("· substitute") : ""}
               </Text>
             ))}
-            {(p.organizer || t.captain_id === user?.id) && (
+            {canManageSide(t) && (
               <>
                 <Button
                   secondary
@@ -491,21 +519,33 @@ export function ChampionshipScreen() {
                   title={tr("Manage roster")}
                   onPress={() => {
                     Team(t.id);
-                    void getAllPlayers(undefined, true)
+                    BP([]);
+                    RP("");
+                    const pool = p.organizer
+                      ? getAllPlayers(undefined, true)
+                      : championshipCaptainPool(id, t.id);
+                    void pool
                       .then(BP)
                       .catch((e) => E(message(e)));
                     T("roster");
                   }}
                 />
+                {c.status === "draft" && (
+                  <Button
+                    title={tr("Submit lineup")}
+                    disabled={busy || !players(t.id).some(player => !player.is_substitute)}
+                    onPress={() => submitLineup(t)}
+                  />
+                )}
               </>
             )}
           </View>
         ))}
-      {tab === "roster" && (
+      {tab === "roster" && canManageSide(state.teams.find(t => t.id === team)) && (
         <>
           <Text style={s.h2}>{name(team)}{tr(" roster")}</Text>
           <Text style={s.muted}>{tr("Roster changes preserve saved match history. Active championships require an organizer exception.")}</Text>
-          {value("unlock_reason", "Reason for roster exception")}
+          {c.status !== "draft" && value("unlock_reason", "Reason for roster exception")}
           <Select
             label={tr("Add existing player")}
             value={rosterPlayer}
@@ -1117,14 +1157,20 @@ export function ChampionshipScreen() {
           />
           {c.status === "draft" && (
             <>
-              <Button
-                secondary
-                title={tr("Continue editing draft")}
-                onPress={() => nav.navigate("ChampionshipWizard", { id: c.id })}
-              />
+              {!lineupSubmissionsStarted && (
+                <Button
+                  secondary
+                  title={tr("Continue editing draft")}
+                  onPress={() => nav.navigate("ChampionshipWizard", { id: c.id })}
+                />
+              )}
+              {awaitingLineups && (
+                <Button secondary title={tr("Submit every active lineup before publishing this championship.")} onPress={() => T("teams")} />
+              )}
               <Text style={s.muted}>{tr("Publishing generates the schedule. Public championships show player names, logos and scores. Contacts stay private.")}</Text>
               <Button
                 title={tr("Publish championship")}
+                disabled={awaitingLineups}
                 busy={busy}
                 onPress={() => void command("publish")}
               />
