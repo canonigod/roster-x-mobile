@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Image, Text, View, Linking } from "react-native";
+import { Image, Text, View, Linking, useWindowDimensions } from "react-native";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { TwoPanePage } from "../components/TwoPanePage";
@@ -17,6 +17,8 @@ import {
 } from "../components/ui";
 export function AuthScreen() {
   const { error: authError } = useAuth();
+  const { width, height } = useWindowDimensions();
+  const compactHero = width >= 600 && height < 750;
   const [mode, setMode] = useState<"login" | "register" | "recover">("login");
   const [name, setName] = useState(""),
     [email, setEmail] = useState(""),
@@ -108,17 +110,22 @@ export function AuthScreen() {
   return (
     <TwoPanePage standalone primary={<>
       <Brand />
-      <View style={s.card}>
-        <Text style={s.eyebrow}>PICKUP GAME TEAM GENERATOR</Text>
-        <Text style={s.h1}>FAIR TEAMS.{"\n"}MORE PLAY.</Text>
-        <Text style={s.muted}>
-          Save your players and generate fair teams for pickup games.
-        </Text>
-        <Image
-          source={require("../../assets/hero.png")}
-          style={{ width: "100%", aspectRatio: 1272 / 1440 }}
-          resizeMode="contain"
-        />
+      <View style={[s.card, compactHero && { gap: 10, padding: 14 }]}>
+        {!compactHero && <Text style={s.eyebrow}>PICKUP GAME TEAM GENERATOR</Text>}
+        <Text style={[s.h1, compactHero && { fontSize: 26 }]}>FAIR TEAMS.{compactHero ? " " : "\n"}MORE PLAY.</Text>
+        {!compactHero && (
+          <Text style={s.muted}>
+            Save your players and generate fair teams for pickup games.
+          </Text>
+        )}
+        <View style={{ aspectRatio: 1, alignSelf: "stretch", borderRadius: 14, overflow: "hidden" }}>
+          <Image
+            source={require("../../assets/neymar.jpg")}
+            style={{ width: "100%", height: "100%" }}
+            resizeMode="contain"
+            accessible={false}
+          />
+        </View>
       </View>
     </>} secondary={
       <View style={s.card}>
