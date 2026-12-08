@@ -275,6 +275,21 @@ export function ChampionshipScreen() {
         </Text>
         {c.description && <Text style={s.muted}>{c.description}</Text>}
       </View>
+      {p.organizer && (
+        <Button
+          secondary
+          title="Delete championship"
+          disabled={busy || !!pending}
+          onPress={() => Alert.alert(
+            "Delete championship permanently?",
+            "This removes its fixtures, results, statistics and invitations. Your saved rosters and players are kept.",
+            [
+              { text: "Keep championship", style: "cancel" },
+              { text: "Delete championship", style: "destructive", onPress: () => void command("delete_championship", { confirm: true }) },
+            ],
+          )}
+        />
+      )}
       {c.status === "completed" && winner && <ChampionCelebration championship={c} winner={winner} matches={state.matches} />}
       <View style={s.row}>
         <Button
@@ -1502,7 +1517,6 @@ export function ChampionshipScreen() {
                   )
                 }
               />
-              <Button secondary title="Delete championship" disabled={busy} onPress={()=>Alert.alert("Delete championship permanently?","This removes its fixtures, results, statistics and invitations. Your saved rosters and players are kept.",[{text:"Keep championship",style:"cancel"},{text:"Delete championship",style:"destructive",onPress:()=>void command("delete_championship",{confirm:true})}])}/>
               <Button
                 secondary
                 title="Cancel championship"
