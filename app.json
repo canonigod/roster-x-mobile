@@ -4,7 +4,7 @@
     "slug": "roster-x-mobile",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/logo.png",
+    "icon": "./assets/app-icon.png",
     "scheme": "rosterx",
     "userInterfaceStyle": "automatic",
     "platforms": [
