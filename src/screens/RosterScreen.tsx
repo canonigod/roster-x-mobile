@@ -9,7 +9,8 @@ import { useAuth } from "../lib/auth";
 import { AdaptiveGrid, Page, Button, ErrorMessage, s, message } from "../components/ui";
 
 export function RosterScreen() {
-  const { t: tr } = useI18n();
+  const { t: tr, locale } = useI18n();
+  const ratingFormat = new Intl.NumberFormat(locale);
   const { user } = useAuth(), navigation = useNavigation<AppNavigation>();
   const [players, setPlayers] = useState<Player[]>([]);
   const [teams, setTeams] = useState<Roster[]>([]);
@@ -31,14 +32,18 @@ export function RosterScreen() {
       <AdaptiveGrid>
       {players.map(player => (
         <View key={player.id} style={s.card}>
-          <View style={s.row}>
+          <View style={[s.row, { flexWrap: "nowrap" }]}>
             {player.avatar && <Image source={{ uri: player.avatar }} style={s.avatar} />}
-            <Text style={s.h2}>{player.name}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.h2}>{player.name}</Text>
+              <Text style={s.muted}>
+                {teams.find(team => team.id === player.teamId)?.name || tr("Global pool")} · {tr(player.role)}
+                {!player.privateRating && ` · ${ratingFormat.format(player.rating)}/10`}
+              </Text>
+            </View>
+            <Button compact secondary title={tr("Edit")} accessibilityLabel={tr("Edit {value0}", { value0: player.name })}
+              onPress={() => navigation.navigate("Player", { teamId: player.teamId || null, player })} />
           </View>
-          <Text style={s.muted}>
-            {teams.find(team => team.id === player.teamId)?.name || "Global pool"} · {player.role} · {player.rating}/10
-          </Text>
-          <Button secondary title={tr("Edit {value0}", {value0: (player.name)})} onPress={() => navigation.navigate("Player", { teamId: player.teamId || null, player })} />
         </View>
       ))}
       </AdaptiveGrid>

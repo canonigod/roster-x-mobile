@@ -176,6 +176,8 @@ export function Button({
   title,
   onPress,
   secondary = false,
+  compact = false,
+  accessibilityLabel,
   google = false,
   busy = false,
   disabled = false,
@@ -183,6 +185,8 @@ export function Button({
   title: string;
   onPress: () => void;
   secondary?: boolean;
+  compact?: boolean;
+  accessibilityLabel?: string;
   google?: boolean;
   busy?: boolean;
   disabled?: boolean;
@@ -190,12 +194,14 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={onPress}
       style={({ pressed }) => [
         s.button,
         secondary && s.secondary,
+        compact && { minHeight: 44, paddingHorizontal: 10, paddingVertical: 6 },
         google && { backgroundColor: "#fff", borderWidth: 1, borderColor: "#dadce0" },
         { opacity: disabled || busy ? 0.45 : pressed ? 0.75 : 1 },
       ]}
@@ -204,7 +210,7 @@ export function Button({
         <Image source={require("../../assets/google.png")} accessible={false}
           testID="google-sign-in-icon" style={{ width: 20, height: 20 }} resizeMode="contain" />
       )}
-      <Text style={[s.buttonText, google && { color: "#1f1f1f" }]}>{title}</Text>
+      <Text style={[s.buttonText, compact && { fontSize: 13 }, google && { color: "#1f1f1f" }]}>{title}</Text>
     </Pressable>
   );
 }

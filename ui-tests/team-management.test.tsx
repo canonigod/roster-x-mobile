@@ -31,6 +31,7 @@ test("team player actions open the assigned editor, save changes, and confirm de
   await render(<TeamsScreen />);
   await fireEvent.press(await screen.findByRole("button", {name: "Add player to CPF"}));
   expect(mockNavigate).toHaveBeenCalledWith("Player", {teamId: "team"});
+  expect(screen.getByText("5/10")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", {name: "Edit / delete Alex"}));
   expect(mockNavigate).toHaveBeenCalledWith("Player", {teamId: "team", player});
   await cleanup();

@@ -14,7 +14,8 @@ import { useAuth } from "../lib/auth";
 import { Page, Button, Field, ErrorMessage, s, message } from "../components/ui";
 
 export function TeamsScreen() {
-  const { t: tr } = useI18n();
+  const { t: tr, locale } = useI18n();
+  const ratingFormat = new Intl.NumberFormat(locale);
   const { user } = useAuth();
   const navigation = useNavigation<AppNavigation>();
   const [organizerRosters, setOrganizerRosters] = useState<string[]>([]);
@@ -107,9 +108,19 @@ export function TeamsScreen() {
           {organizerRosters.includes(team.id) ? <Text style={s.muted}>{tr("Organizer access. Player ratings are private.")}</Text> : <>
           <Text style={s.h2}>{tr("Players")}</Text>
           {players.filter(player => player.teamId === team.id).map(player => (
-            <View key={player.id} style={s.row}>
-              <Text style={s.body}>{player.name}</Text>
-              <Button title={tr("Edit / delete {value0}", {value0: (player.name)})} secondary disabled={busy} onPress={() => navigation.navigate("Player", { teamId: team.id, player })} />
+            <View key={player.id} style={[s.row, { flexWrap: "nowrap" }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.body}>{player.name}</Text>
+                {!player.privateRating && <Text style={s.muted}>{ratingFormat.format(player.rating)}/10</Text>}
+              </View>
+              <Button
+                title={tr("Edit")}
+                accessibilityLabel={tr("Edit / delete {value0}", { value0: player.name })}
+                compact
+                secondary
+                disabled={busy}
+                onPress={() => navigation.navigate("Player", { teamId: team.id, player })}
+              />
             </View>
           ))}
           {!players.some(player => player.teamId === team.id) && <Text style={s.muted}>{tr("No players assigned yet.")}</Text>}
