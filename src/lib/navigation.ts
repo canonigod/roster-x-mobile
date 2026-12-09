@@ -2,6 +2,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { Match, Player } from "./match";
 export type RootStack = {
   Main: undefined;
+  Notifications: undefined;
   Safety: { championshipId?: string; organizerId?: string } | undefined;
   Season: { year?: number; organizer?: string } | undefined;
   PublicChampionships: undefined;

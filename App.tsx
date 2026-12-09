@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { NavigationContainer, DarkTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -33,7 +33,30 @@ import { ChampionshipWizard } from "./src/screens/championships/ChampionshipWiza
 import { SeasonScreen } from "./src/screens/championships/SeasonScreen";
 import { SafetyScreen } from "./src/screens/SafetyScreen";
 import { I18nProvider, useI18n } from "./src/lib/i18n";
+import { NotificationsScreen } from "./src/screens/championships/NotificationsScreen";
+import { RosterInvitationProvider, useRosterInvitations } from "./src/lib/rosterInvitations";
 import { LanguagePicker } from "./src/components/LanguagePicker";
+function NotificationBell({ onPress }: { onPress: () => void }) {
+  const { t, locale } = useI18n();
+  const { invites } = useRosterInvitations();
+  const count = new Intl.NumberFormat(locale).format(invites.length);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={invites.length ? t("Notifications ({count})", { count }) : t("Notifications")}
+      onPress={onPress}
+      style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 }}
+    >
+      <Text style={{ fontSize: 20 }}>🔔</Text>
+      {invites.length > 0 && (
+        <Text style={{ backgroundColor: colors.accent, color: "#fff", borderRadius: 11, overflow: "hidden", minWidth: 22, paddingHorizontal: 4, textAlign: "center", fontWeight: "700" }}>
+          {count}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
 const Stack = createNativeStackNavigator<RootStack>();
 const Tabs = createBottomTabNavigator();
 const NativeTabs =
@@ -230,7 +253,16 @@ function AppContent() {
       <Stack.Screen
         name="Main"
         component={Main}
-        options={{ title: t("RosterzX"), headerTitle: () => <Brand compact /> }}
+        options={({ navigation }) => ({
+          title: t("RosterzX"),
+          headerTitle: () => <Brand compact />,
+          headerRight: () => <NotificationBell onPress={() => navigation.navigate("Notifications")} />,
+        })}
+      />
+      <Stack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{ title: t("Notifications") }}
       />
       <Stack.Screen
         name="PublicChampionships"
@@ -290,36 +322,38 @@ function LocalizedApp() {
     <View style={{ flex: 1, direction: isRTL ? "rtl" : "ltr" }}>
       <StatusBar style="light" />
       <AuthProvider>
-        <View style={{ flex: 1 }}>
-          <NavigationContainer
-            direction={isRTL ? "rtl" : "ltr"}
-            linking={{
-              prefixes: ["rosterx://"],
-              config: {
-                screens: {
-                  PublicChampionships: "championships",
-                  Season: "championships/season",
-                  Championship: "championship/:id",
-                  ChampionshipJoin: "join/:code",
+        <RosterInvitationProvider>
+          <View style={{ flex: 1 }}>
+            <NavigationContainer
+              direction={isRTL ? "rtl" : "ltr"}
+              linking={{
+                prefixes: ["rosterx://"],
+                config: {
+                  screens: {
+                    PublicChampionships: "championships",
+                    Season: "championships/season",
+                    Championship: "championship/:id",
+                    ChampionshipJoin: "join/:code",
+                  },
                 },
-              },
-            }}
-            theme={{
-              ...DarkTheme,
-              colors: {
-                ...DarkTheme.colors,
-                background: colors.canvas,
-                card: colors.surface,
-                text: colors.ink,
-                primary: colors.accentInk,
-                border: colors.line,
-              },
-            }}
-          >
-            <AppContent />
-          </NavigationContainer>
-        </View>
-        <LanguagePicker />
+              }}
+              theme={{
+                ...DarkTheme,
+                colors: {
+                  ...DarkTheme.colors,
+                  background: colors.canvas,
+                  card: colors.surface,
+                  text: colors.ink,
+                  primary: colors.accentInk,
+                  border: colors.line,
+                },
+              }}
+            >
+              <AppContent />
+            </NavigationContainer>
+          </View>
+          <LanguagePicker />
+        </RosterInvitationProvider>
       </AuthProvider>
     </View>
   );

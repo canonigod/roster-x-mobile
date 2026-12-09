@@ -19,13 +19,11 @@ import {
 import {
   listChampionships,
   joinChampionship,
-  notificationFeed,
-  notificationCommand,
   Row,
 } from "../../lib/championships";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
-import { TeamBadge, Select, Toggle, pretty } from "./parts";
+import { TeamBadge, Select, pretty } from "./parts";
 export function ChampionshipsScreen() {
   const { t: tr } = useI18n();
   const { user } = useAuth();
@@ -37,9 +35,7 @@ export function ChampionshipsScreen() {
     [filter, F] = useState("all"),
     [error, E] = useState(""),
     [loading, L] = useState(true),
-    [code, C] = useState(route.params?.code || ""),
-    [feed, N] = useState<any>(),
-    [show, NShow] = useState(false);
+    [code, C] = useState(route.params?.code || "");
   const load = useCallback(() => {
     L(true);
     listChampionships()
@@ -58,14 +54,6 @@ export function ChampionshipsScreen() {
         .catch((e) => {
           if (active) E(message(e));
         });
-      if (user)
-        void notificationFeed()
-          .then((f) => {
-            if (active) N(f);
-          })
-          .catch((e) => {
-            if (active) E(message(e));
-          });
     };
     let channel = supabase.channel(`championship-feed:${user?.id || "public"}`);
     for (const table of [
@@ -76,17 +64,6 @@ export function ChampionshipsScreen() {
       channel = channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table },
-        refresh,
-      );
-    if (user)
-      channel = channel.on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "championship_notifications",
-          filter: `user_id=eq.${user.id}`,
-        },
         refresh,
       );
     channel = channel.on("system", {}, (payload) => {
@@ -101,14 +78,6 @@ export function ChampionshipsScreen() {
       void supabase.removeChannel(channel);
     };
   }, [user?.id]);
-  async function notifications() {
-    try {
-      N(await notificationFeed());
-      NShow(!show);
-    } catch (e) {
-      E(message(e));
-    }
-  }
   return (
     <Page>
       <Button title={tr("Safety / Blocked organizers")} onPress={()=>nav.navigate("Safety")}/>
@@ -124,8 +93,8 @@ export function ChampionshipsScreen() {
           />
           <Button
             secondary
-            title={tr("Notifications{value0} & preferences", {value0: (feed?.notifications?.filter((n: Row) => !n.read_at).length ? ` (${feed.notifications.filter((n: Row) => !n.read_at).length})` : "")})}
-            onPress={() => void notifications()}
+            title={tr("Notifications")}
+            onPress={() => nav.navigate("Notifications")}
           />
           <Field
             label={tr("Join with invitation code")}
@@ -149,67 +118,6 @@ export function ChampionshipsScreen() {
       )}
       {!user && (
         <Text style={s.body}>{tr("Follow public games live. Sign in to organize or join a championship.")}</Text>
-      )}
-      {show && feed && (
-        <View style={s.card}>
-          <Text style={s.h2}>{tr("Your notifications")}</Text>
-          <Button
-            secondary
-            title={tr("Mark all read")}
-            onPress={() =>
-              void notificationCommand("mark_read", { all: true })
-                .then(() => notificationFeed())
-                .then(N)
-                .catch((e) => E(message(e)))
-            }
-          />
-          {feed.notifications.map((n: Row) => (
-            <View key={n.id}>
-              <Text style={s.body}>
-                {n.read_at ? "" : "● "}
-                {n.title}
-              </Text>
-              <Text style={s.muted}>{n.body}</Text>
-              <Button
-                secondary
-                title={tr("Open")}
-                onPress={() => {
-                  void notificationCommand("mark_read", { id: n.id }).catch(
-                    (e) => E(message(e)),
-                  );
-                  if (n.championship_id)
-                    nav.navigate("Championship", { id: n.championship_id });
-                }}
-              />
-            </View>
-          ))}
-          {[
-            "championship_invitation",
-            "team_participation_confirmed",
-            "upcoming_match_reminder",
-            "match_rescheduled",
-            "match_started",
-            "final_result_available",
-            "knockout_advancement",
-            "championship_completed",
-            "champion_announced",
-          ].map((k) => (
-            <Toggle
-              key={k}
-              label={pretty(k)}
-              value={feed.preferences[k] !== false}
-              onChange={(v) => {
-                void notificationCommand("preferences", {
-                  ...feed.preferences,
-                  [k]: v,
-                })
-                  .then(() => notificationFeed())
-                  .then(N)
-                  .catch((e) => E(message(e)));
-              }}
-            />
-          ))}
-        </View>
       )}
       <Field label={tr("Search championships")} value={query} onChangeText={Q} />
       <Select

@@ -1,35 +1,30 @@
-import React, { useCallback, useState } from "react";
+import React, { useState } from "react";
 import { Text, View } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
-import { rosterSharing, type RosterAccess, type RosterInvite, type SharedRole } from "../lib/rosterSharing";
+import { useRosterInvitations } from "../lib/rosterInvitations";
+import { rosterSharing, type RosterAccess, type SharedRole } from "../lib/rosterSharing";
 import { useI18n } from "../lib/i18n";
 import { Button, Choices, ErrorMessage, Field, message, s } from "./ui";
 
-export function RosterInvitations({ onJoined }: { onJoined: () => void }) {
+export function RosterInvitations({ onJoined }: { onJoined?: () => void }) {
   const { t } = useI18n();
-  const [invites, setInvites] = useState<RosterInvite[]>([]);
+  const { invites, error: inboxError, accept: acceptInvite } = useRosterInvitations();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    void rosterSharing<RosterInvite[]>("inbox").then(items => {
-      if (active) setInvites(items);
-    }).catch(error => { if (active) setError(message(error)); });
-    return () => { active = false; };
-  }, []));
+  const [joined, setJoined] = useState(false);
   async function accept(id: string) {
     setBusy(true); setError("");
     try {
-      await rosterSharing("accept", id);
-      setInvites(items => items.filter(item => item.id !== id));
-      onJoined();
+      await acceptInvite(id);
+      setJoined(true);
+      onJoined?.();
     } catch (error) { setError(message(error)); }
     finally { setBusy(false); }
   }
-  if (!invites.length && !error) return null;
+  if (!invites.length && !error && !inboxError && !joined) return null;
   return <View style={s.card}>
     <Text style={s.h2}>{t("Roster invitations")}</Text>
-    <ErrorMessage error={error} />
+    <ErrorMessage error={error || inboxError} />
+    {joined && <Text accessibilityLiveRegion="polite" style={s.body}>{t("Roster joined")}</Text>}
     {invites.map(invite => <View key={invite.id} style={s.card}>
       <Text style={s.body}>{invite.name} · {t(invite.role === "admin" ? "Admin" : "Organizer")}</Text>
       <Button title={t("Join roster")} disabled={busy} onPress={() => void accept(invite.id)} />
@@ -59,13 +54,13 @@ export function RosterSharing({ id }: { id: string }) {
     }} />
     <ErrorMessage error={error} />
     {members && <>
-      <Field label={t("Invite by email")} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+      <Field label={t("Invite using account email")} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
       <Choices label={t("Roster role")} value={role} onChange={value => setRole(value as SharedRole)} options={[
         { value: "organizer", label: t("Organizer") }, { value: "admin", label: t("Admin") },
       ]} />
       <Text style={s.muted}>{t("Admins manage players and ratings. Organizers can use the roster to create matches without seeing ratings.")}</Text>
       <Button title={t("Save roster access")} disabled={busy || !email.trim()} onPress={() => void run("invite", email)} />
-      <Text style={s.muted}>{t("Invited people can accept from the Teams page after signing in with that email.")}</Text>
+      <Text style={s.muted}>{t("Invited people can accept in Notifications after signing in with that email.")}</Text>
       {members.map(member => <View key={member.email} style={s.card}>
         <Text style={s.body}>{member.email} · {t(member.role === "admin" ? "Admin" : "Organizer")} · {t(member.status === "pending" ? "Pending" : "Active")}</Text>
         <Button title={t("Remove access")} secondary disabled={busy} onPress={() => void run("revoke", member.email)} />

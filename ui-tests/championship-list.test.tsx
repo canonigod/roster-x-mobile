@@ -6,6 +6,8 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { ChampionshipsScreen } from "../src/screens/championships/ChampionshipsScreen";
+import { NotificationsScreen } from "../src/screens/championships/NotificationsScreen";
+import { RosterInvitationProvider } from "../src/lib/rosterInvitations";
 import { supabase } from "../src/lib/supabase";
 let mockUser: any = { id: "owner" };
 const mockNavigation = { navigate: jest.fn() };
@@ -85,12 +87,15 @@ test("unauthenticated spectators may browse but cannot create or join", async ()
     id: "cup",
   });
 });
-test("notification preferences send the exact server kind and failures remain visible", async () => {
+test("the championships shortcut opens the central notification inbox", async () => {
   await render(<ChampionshipsScreen />);
-  await screen.findByText("Sunday cup");
-  await fireEvent.press(
-    screen.getByRole("button", { name: "Notifications & preferences" }),
-  );
+  await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
+  expect(mockNavigation.navigate).toHaveBeenCalledWith("Notifications");
+});
+
+test("notification preferences send the exact server kind", async () => {
+  await render(<NotificationsScreen />);
+  await screen.findByText("Match updates");
   await fireEvent(
     screen.getByLabelText("upcoming match reminder"),
     "valueChange",
@@ -112,4 +117,23 @@ test("notification preferences send the exact server kind and failures remain vi
         c[1].filter === "user_id=eq.owner",
     ),
   ).toBe(true);
+});
+
+test("an existing roster invitation can be accepted in Notifications", async () => {
+  (supabase.rpc as jest.Mock).mockImplementation((name: string, args) => Promise.resolve({
+    error: null,
+    data: name === "roster_sharing"
+      ? args.p_action === "inbox"
+        ? [{ id: "roster-1", name: "Sunday Soccer", role: "organizer" }]
+        : { saved: true }
+      : { notifications: [], preferences: {} },
+  }));
+  await render(<RosterInvitationProvider><NotificationsScreen /></RosterInvitationProvider>);
+  await screen.findByText("Sunday Soccer · Organizer");
+  await fireEvent.press(screen.getByRole("button", { name: "Join roster" }));
+  expect(await screen.findByText("Roster joined")).toBeTruthy();
+  expect(screen.queryByText("Sunday Soccer · Organizer")).toBeNull();
+  expect(supabase.rpc).toHaveBeenCalledWith("roster_sharing", {
+    p_action: "accept", p_roster: "roster-1", p_email: null, p_role: null,
+  });
 });
